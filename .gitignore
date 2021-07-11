@@ -1,0 +1,11 @@
+/target/
+**/node_modules/
+/web/dist/
+/evidence/
+/dist_pkg/
+/upload_assets/
+/release_assets/
+*.log
+.DS_Store
+.env
+/data/local_cache/

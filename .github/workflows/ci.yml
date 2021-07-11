@@ -1,0 +1,49 @@
+name: Detour Field CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  rust-check:
+    name: Rust Build, Clippy, and Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run tests
+        run: cargo test --workspace
+
+  web-and-docs:
+    name: Web UI and Documentation Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "web/package-lock.json"
+      - name: Typecheck and build web UI
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: |
+          npm ci || npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+      - name: Lint documentation
+        if: hashFiles('scripts/lint_docs.py') != ''
+        run: python3 scripts/lint_docs.py
