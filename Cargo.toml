@@ -2,15 +2,6 @@
 resolver = "2"
 members = [
     "crates/df-core",
-    "crates/df-policy",
-    "crates/df-osm",
-    "crates/df-overlay",
-    "crates/df-uncertainty",
-    "crates/df-search",
-    "crates/df-sim",
-    "crates/df-verify",
-    "crates/df-server",
-    "crates/df-cli",
 ]
 
 [workspace.package]

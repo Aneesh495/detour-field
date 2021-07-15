@@ -1,0 +1,89 @@
+pub mod config;
+pub mod digest;
+pub mod error;
+pub mod geo;
+pub mod time;
+pub mod vehicle;
+
+pub use config::{CURRENT_CONFIG_VERSION, DegradedMode, EngineConfig};
+pub use digest::{
+    atomic_write_bytes, atomic_write_json, canonical_sha256, sha256_bytes, sha256_file,
+};
+pub use error::{DfError, DfResult, ErrorCode, TypedErrorPayload};
+pub use geo::{
+    BoundingBox, CoordFrame, LatLon, LocalEnu, SnapResult, TangentProjector, signed_turn_angle_deg,
+    snap_to_polyline,
+};
+pub use time::{DepartureSchedule, EpochSec, LocalClock, TimeWindow, TimeZoneRule, WaitingPolicy};
+pub use vehicle::{Drivetrain, TravelConstraints, VehicleClass, VehicleProfile};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_rejects_unsupported_version_and_excess_storage() {
+        let mut cfg = EngineConfig::default();
+        assert!(cfg.validate().is_ok());
+
+        cfg.config_version = 99;
+        let err = cfg.validate().unwrap_err();
+        assert_eq!(err.code, ErrorCode::UnsupportedVersion);
+
+        cfg.config_version = CURRENT_CONFIG_VERSION;
+        cfg.storage_budget_bytes = 6_000_000_000;
+        assert_eq!(cfg.validate().unwrap_err().code, ErrorCode::InvalidConfig);
+    }
+
+    #[test]
+    fn pacific_dst_transitions_are_exact() {
+        // 2026-03-08 09:59:59 UTC = 01:59:59 PST (-8h)
+        let before_spring = 1_772_963_999;
+        let c1 = TimeZoneRule::UsPacific.to_local(before_spring);
+        assert!(!c1.is_dst);
+        assert_eq!(c1.hour, 1);
+        assert_eq!(c1.minute, 59);
+
+        // 2026-03-08 10:00:00 UTC = 03:00:00 PDT (-7h)
+        let after_spring = 1_772_964_000;
+        let c2 = TimeZoneRule::UsPacific.to_local(after_spring);
+        assert!(c2.is_dst);
+        assert_eq!(c2.hour, 3);
+        assert_eq!(c2.minute, 0);
+    }
+
+    #[test]
+    fn coordinate_normalization_and_snap_work() {
+        let origin = LatLon::new(47.62, -122.30).unwrap();
+        let proj = TangentProjector::new(origin);
+        let target = LatLon::new(47.64, -122.25).unwrap();
+        let enu = proj.to_enu(target, 15.0);
+        let back = proj.to_latlon(enu).unwrap();
+        assert!(target.haversine_meters(back) < 0.5);
+
+        let snap = snap_to_polyline(
+            &proj,
+            LatLon::new(47.63, -122.275).unwrap(),
+            &[origin, target],
+        )
+        .unwrap();
+        assert!(snap.distance_m < 100.0);
+    }
+
+    #[test]
+    fn ferry_schedule_computes_non_fifo_wait() {
+        let sched = DepartureSchedule {
+            departure_minutes: vec![420, 480, 540], // 07:00, 08:00, 09:00
+            weekday_mask: TimeWindow::ALL_DAYS,
+            crossing_duration_sec: 1800,
+            boarding_cutoff_sec: 300,
+        };
+        // 2026-01-15 06:56:00 PST (within 5 min cutoff of 07:00, so misses 07:00 -> waits for 08:00)
+        // 2026-01-15 14:56:00 UTC = 06:56:00 PST
+        let epoch = 1_768_488_960;
+        let wait = sched
+            .next_departure_wait(TimeZoneRule::UsPacific, epoch, 7200)
+            .unwrap();
+        assert_eq!(wait, 3840); // 64 minutes until 08:00
+    }
+}
