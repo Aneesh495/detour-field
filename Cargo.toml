@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/df-core",
+    "crates/df-policy",
 ]
 
 [workspace.package]

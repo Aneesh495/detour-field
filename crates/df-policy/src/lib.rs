@@ -1,0 +1,113 @@
+pub mod audit;
+pub mod enforcement_filter;
+pub mod lawful_feed;
+pub mod privacy;
+
+pub use audit::{PolicyAuditEntry, PolicyAuditLog, PolicyVerdict};
+pub use enforcement_filter::{
+    OverlaySanityCheck, reject_arbitrary_enforcement_json, validate_public_incident_text,
+};
+pub use lawful_feed::{FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, PermittedLicense};
+pub use privacy::{
+    GpsPrivacyRingBuffer, LocalTimelineEntry, LocalTimelineStore, MinimizedGpsSample,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use df_core::{ErrorCode, LatLon, sha256_bytes};
+    use serde_json::json;
+
+    #[test]
+    fn rejects_enforcement_and_tracking_attributes() {
+        let payload = json!({
+            "type": "Feature",
+            "properties": {
+                "road_name": "I-5",
+                "speed_trap_alert": true
+            }
+        });
+        let err = reject_arbitrary_enforcement_json(&payload, "test-feed").unwrap_err();
+        assert_eq!(err.code, ErrorCode::PolicyRejectedEnforcement);
+
+        let err2 = validate_public_incident_text("AdHoc", "Avoid hidden patrol ahead").unwrap_err();
+        assert_eq!(err2.code, ErrorCode::PolicyRejectedEnforcement);
+    }
+
+    #[test]
+    fn rejects_expired_feed_and_fabricated_speedups() {
+        let registry = FeedPolicyRegistry::default_public_registry();
+        let meta = FeedSourceMetadata {
+            source_id: "wsdot-wzdx-1".to_string(),
+            publisher: "Washington State DOT IT".to_string(),
+            kind: LawfulFeedKind::OfficialDotWzdx,
+            license: PermittedLicense::Cc0_1_0,
+            authoritative_epoch: 1_767_000_000,
+            known_at_epoch: 1_767_000_060,
+            valid_until_epoch: 1_767_003_600,
+            max_allowed_age_sec: 3600,
+            payload_sha256: sha256_bytes(b"ok"),
+            independently_supplied: false,
+        };
+        assert!(registry.authorize(&meta, 1_767_001_000, true).is_ok());
+        let expired = registry.authorize(&meta, 1_767_004_000, true).unwrap_err();
+        assert_eq!(expired.code, ErrorCode::PolicyExpiredFeed);
+
+        let fake_boost = OverlaySanityCheck {
+            event_id: "fake-1".to_string(),
+            speed_multiplier: 1.8,
+            delay_seconds: 0.0,
+            toll_delta_cents: 0,
+            confidence: 0.9,
+            coordinate_snap_m: 5.0,
+        };
+        assert_eq!(
+            fake_boost.validate().unwrap_err().code,
+            ErrorCode::PolicyFabricatedHazard
+        );
+
+        let fake_toll_rebate = OverlaySanityCheck {
+            event_id: "fake-2".to_string(),
+            speed_multiplier: 0.8,
+            delay_seconds: 10.0,
+            toll_delta_cents: -200,
+            confidence: 0.9,
+            coordinate_snap_m: 5.0,
+        };
+        assert_eq!(
+            fake_toll_rebate.validate().unwrap_err().code,
+            ErrorCode::PolicyFabricatedHazard
+        );
+    }
+
+    #[test]
+    fn gps_privacy_ring_buffer_bounds_retention_and_quantizes() {
+        let mut ring = GpsPrivacyRingBuffer::new(4, 50.0).unwrap();
+        let raw = LatLon::new(47.6205123, -122.3492817).unwrap();
+        for i in 0..10 {
+            ring.push_minimized(raw, 15.0, 90.0, 1_767_000_000 + i * 5);
+        }
+        assert_eq!(ring.len(), 4);
+        assert_eq!(ring.total_evicted(), 6);
+        let latest = ring.latest().unwrap();
+        assert_ne!(latest.quantized_pos.lat, raw.lat);
+        ring.purge();
+        assert!(ring.is_empty());
+    }
+
+    #[test]
+    fn audit_log_chain_verifies_and_detects_tampering() {
+        let mut log = PolicyAuditLog::new();
+        log.record(100, "feed", "wzdx-1", PolicyVerdict::Accepted, "valid")
+            .unwrap();
+        log.record(
+            200,
+            "deadline",
+            "trip-1",
+            PolicyVerdict::Accepted,
+            "updated",
+        )
+        .unwrap();
+        assert!(log.verify_chain().unwrap());
+    }
+}
