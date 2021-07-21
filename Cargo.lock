@@ -100,6 +100,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "df-osm"
+version = "0.1.0"
+dependencies = [
+ "df-core",
+ "df-policy",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "df-policy"
 version = "0.1.0"
 dependencies = [
