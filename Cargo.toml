@@ -4,6 +4,7 @@ members = [
     "crates/df-core",
     "crates/df-policy",
     "crates/df-osm",
+    "crates/df-overlay",
 ]
 
 [workspace.package]

@@ -1,0 +1,13 @@
+[package]
+name = "df-overlay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+df-core = { path = "../df-core" }
+df-policy = { path = "../df-policy" }
+df-osm = { path = "../df-osm" }
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true

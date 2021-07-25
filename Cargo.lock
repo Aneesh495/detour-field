@@ -112,6 +112,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "df-overlay"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "df-core",
+ "df-osm",
+ "df-policy",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "df-policy"
 version = "0.1.0"
 dependencies = [
