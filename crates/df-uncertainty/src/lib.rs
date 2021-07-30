@@ -1,0 +1,58 @@
+pub mod baseline;
+pub mod correlation;
+pub mod ensemble;
+pub mod metrics;
+
+pub use baseline::point_estimate_edge_sec;
+pub use correlation::{cholesky_lower, normal_from_uniform, spatial_correlation_matrix};
+pub use ensemble::ScenarioEnsemble;
+pub use metrics::{ArrivalDistribution, pinball_loss};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use df_core::{BoundingBox, CoordFrame, LatLon, TimeZoneRule};
+    use df_osm::{ParsedOsmBundle, RoadGraph, SpatialClip};
+    use df_policy::{FeedPolicyRegistry, PolicyAuditLog};
+
+    #[test]
+    fn spatial_correlation_and_ensemble_preserve_positive_correlation() {
+        let p1 = LatLon::new(47.640, -122.300).unwrap();
+        let p2 = LatLon::new(47.641, -122.299).unwrap();
+        let p3 = LatLon::new(47.550, -122.200).unwrap();
+        let cov = spatial_correlation_matrix(&[p1, p2, p3], 2000.0, 0.85);
+        assert!(cov[0][1] > cov[0][2]);
+        let chol = cholesky_lower(&cov).unwrap();
+        assert_eq!(chol.len(), 3);
+
+        let overpass = br#"{
+          "elements": [
+            {"type": "node", "id": 1, "lat": 47.640, "lon": -122.300},
+            {"type": "node", "id": 2, "lat": 47.640, "lon": -122.280},
+            {"type": "node", "id": 3, "lat": 47.640, "lon": -122.260},
+            {"type": "way", "id": 10, "nodes": [1, 2], "tags": {"highway": "motorway", "name": "SR 520 W"}},
+            {"type": "way", "id": 11, "nodes": [2, 3], "tags": {"highway": "motorway", "name": "SR 520 E"}}
+          ]
+        }"#;
+        let bundle = ParsedOsmBundle::from_overpass_json(overpass).unwrap();
+        let bbox = BoundingBox::new(47.60, -122.35, 47.68, -122.20).unwrap();
+        let clip = SpatialClip::build("c", "test", "2026-12-29", bbox, bundle).unwrap();
+        let graph = RoadGraph::compile(&clip, TimeZoneRule::UsPacific, vec![], vec![]).unwrap();
+        let mut audit = PolicyAuditLog::new();
+        let rev = df_overlay::OverlayRevision::compile(
+            &graph,
+            &FeedPolicyRegistry::default_public_registry(),
+            &[],
+            1_768_492_800,
+            CoordFrame::Wgs84,
+            100.0,
+            &mut audit,
+        )
+        .unwrap();
+        let ens = ScenarioEnsemble::generate(&graph, &rev, 1_768_492_800, 64, 42).unwrap();
+        let samples_0: Vec<f64> = (0..64).map(|s| ens.edge_duration_sec(0, 60.0, s)).collect();
+        let dist = ArrivalDistribution::from_samples(&samples_0, Some(75.0));
+        assert!(dist.p90_sec >= dist.p50_sec);
+        assert!(dist.cvar_90_sec >= dist.p90_sec);
+    }
+}

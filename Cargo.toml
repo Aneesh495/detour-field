@@ -5,6 +5,7 @@ members = [
     "crates/df-policy",
     "crates/df-osm",
     "crates/df-overlay",
+    "crates/df-uncertainty",
 ]
 
 [workspace.package]

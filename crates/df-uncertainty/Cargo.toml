@@ -1,0 +1,16 @@
+[package]
+name = "df-uncertainty"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+df-core = { path = "../df-core" }
+df-osm = { path = "../df-osm" }
+df-overlay = { path = "../df-overlay" }
+serde.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+
+[dev-dependencies]
+df-policy = { path = "../df-policy" }
