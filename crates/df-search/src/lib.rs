@@ -1,0 +1,146 @@
+pub mod cache;
+pub mod explain;
+pub mod oracle;
+pub mod router;
+pub mod state;
+
+pub use cache::{RevisionRouteCache, RouteCacheKey};
+pub use explain::{
+    HysteresisController, OffRouteRecoveryStatus, RerouteDecision, attach_route_explanations,
+    detect_off_route, is_route_still_legal,
+};
+pub use oracle::{OracleComparison, run_exhaustive_oracle_check};
+pub use router::{RoutePlanResult, search_routes};
+pub use state::{
+    RouteAlternative, RouteIncidentNote, TollChargeItem, WaitingStop, compute_utility_score,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use df_core::{BoundingBox, CoordFrame, EngineConfig, TimeZoneRule, TravelConstraints};
+    use df_osm::{ParsedOsmBundle, RoadGraph, SpatialClip, TollSchedule};
+    use df_overlay::{OverlayKind, OverlayRevision, RawOverlayInput, TrafficEffect};
+    use df_policy::{
+        FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, PermittedLicense, PolicyAuditLog,
+    };
+    use df_uncertainty::ScenarioEnsemble;
+
+    fn dual_bridge_graph() -> RoadGraph {
+        let overpass = br#"{
+          "elements": [
+            {"type": "node", "id": 1, "lat": 47.620, "lon": -122.330},
+            {"type": "node", "id": 2, "lat": 47.640, "lon": -122.300},
+            {"type": "node", "id": 3, "lat": 47.640, "lon": -122.220},
+            {"type": "node", "id": 4, "lat": 47.615, "lon": -122.200},
+            {"type": "node", "id": 5, "lat": 47.590, "lon": -122.300},
+            {"type": "node", "id": 6, "lat": 47.590, "lon": -122.220},
+            {"type": "way", "id": 100, "nodes": [1, 2], "tags": {"highway": "motorway", "name": "I-5 to SR 520 Ramp", "oneway": "yes", "maxspeed": "50 mph"}},
+            {"type": "way", "id": 101, "nodes": [2, 3], "tags": {"highway": "motorway", "name": "SR 520 Bridge", "oneway": "yes", "maxspeed": "50 mph", "toll": "yes", "toll:facility": "wsdot-sr520-bridge", "bridge": "yes"}},
+            {"type": "way", "id": 102, "nodes": [3, 4], "tags": {"highway": "motorway", "name": "SR 520 Eastside", "oneway": "yes", "maxspeed": "55 mph"}},
+            {"type": "way", "id": 200, "nodes": [1, 5], "tags": {"highway": "motorway", "name": "I-5 South", "oneway": "yes", "maxspeed": "55 mph"}},
+            {"type": "way", "id": 201, "nodes": [5, 6], "tags": {"highway": "motorway", "name": "I-90 Floating Bridge", "oneway": "yes", "maxspeed": "60 mph", "bridge": "yes"}},
+            {"type": "way", "id": 202, "nodes": [6, 4], "tags": {"highway": "motorway", "name": "I-405 North", "oneway": "yes", "maxspeed": "55 mph"}}
+          ]
+        }"#;
+        let bundle = ParsedOsmBundle::from_overpass_json(overpass).unwrap();
+        let bbox = BoundingBox::new(47.57, -122.36, 47.66, -122.18).unwrap();
+        let clip =
+            SpatialClip::build("dual", "Lake Washington Dual", "2026-12-29", bbox, bundle).unwrap();
+        RoadGraph::compile(
+            &clip,
+            TimeZoneRule::UsPacific,
+            vec![TollSchedule::wsdot_sr520_effective_2025()],
+            vec![],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn search_matches_exhaustive_oracle_and_switches_on_bridge_closure() {
+        let graph = dual_bridge_graph();
+        let cfg = EngineConfig::default();
+        let mut audit = PolicyAuditLog::new();
+        let reg = FeedPolicyRegistry::default_public_registry();
+
+        // 06:30 PST Thursday 2026-01-15 = 1_768_487_400
+        let dep = 1_768_487_400;
+        let rev_clear =
+            OverlayRevision::compile(&graph, &reg, &[], dep, CoordFrame::Wgs84, 150.0, &mut audit)
+                .unwrap();
+        let ens_clear = ScenarioEnsemble::generate(&graph, &rev_clear, dep, 32, 7).unwrap();
+        let constraints = TravelConstraints {
+            departure_epoch: dep,
+            desired_arrival_epoch: Some(dep + 1500),
+            toll_weight: 0.05,
+            ..Default::default()
+        };
+
+        let oracle = run_exhaustive_oracle_check(
+            &graph,
+            &rev_clear,
+            &ens_clear,
+            0,
+            3,
+            &constraints,
+            &cfg,
+            6,
+        )
+        .unwrap();
+        assert!(
+            oracle.exact_match,
+            "oracle gap {}",
+            oracle.optimum_gap_score
+        );
+        assert_eq!(oracle.oracle_feasible_paths, 2);
+
+        // Now close SR 520 Bridge via lawful WZDX overlay and confirm closure is NEVER traversed!
+        let closure_input = RawOverlayInput {
+            event_id: "sr520-closure".to_string(),
+            kind: OverlayKind::OfficialClosure,
+            title: "SR 520 Full Closure".to_string(),
+            description: "Official emergency bridge closure".to_string(),
+            road_names: vec!["SR 520 Bridge".to_string()],
+            direction_hint: Some("eastbound".to_string()),
+            coords: vec![df_core::LatLon::new(47.640, -122.260).unwrap()],
+            start_epoch: dep - 600,
+            valid_until_epoch: dep + 3600,
+            known_at_epoch: dep - 300,
+            confidence: 0.98,
+            effect: TrafficEffect::closed(),
+            source: FeedSourceMetadata {
+                source_id: "wsdot-closure".to_string(),
+                publisher: "Washington State DOT IT".to_string(),
+                kind: LawfulFeedKind::OfficialDotWzdx,
+                license: PermittedLicense::Cc0_1_0,
+                authoritative_epoch: dep - 300,
+                known_at_epoch: dep - 300,
+                valid_until_epoch: dep + 3600,
+                max_allowed_age_sec: 7200,
+                payload_sha256: df_core::sha256_bytes(b"closure"),
+                independently_supplied: false,
+            },
+        };
+        let rev_closed = OverlayRevision::compile(
+            &graph,
+            &reg,
+            &[closure_input],
+            dep,
+            CoordFrame::Wgs84,
+            150.0,
+            &mut audit,
+        )
+        .unwrap();
+        let ens_closed = ScenarioEnsemble::generate(&graph, &rev_closed, dep, 32, 7).unwrap();
+        let plan_closed =
+            search_routes(&graph, &rev_closed, &ens_closed, 0, 3, &constraints, &cfg).unwrap();
+        assert_eq!(plan_closed.alternatives.len(), 1);
+        assert_eq!(plan_closed.alternatives[0].total_toll_cents, 0);
+        assert!(
+            plan_closed.alternatives[0]
+                .road_summary
+                .iter()
+                .any(|r| r.contains("I-90"))
+        );
+    }
+}

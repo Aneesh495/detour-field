@@ -135,6 +135,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "df-search"
+version = "0.1.0"
+dependencies = [
+ "df-core",
+ "df-osm",
+ "df-overlay",
+ "df-policy",
+ "df-uncertainty",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "df-uncertainty"
 version = "0.1.0"
 dependencies = [
