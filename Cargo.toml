@@ -8,6 +8,7 @@ members = [
     "crates/df-uncertainty",
     "crates/df-search",
     "crates/df-sim",
+    "crates/df-verify",
 ]
 
 [workspace.package]

@@ -1,0 +1,78 @@
+pub mod gates;
+pub mod neg_controls;
+pub mod release_bundle;
+pub mod verifier;
+
+pub use gates::{
+    AcceptanceBundle, Gate01Report, Gate02Report, Gate03Report, Gate04Report, Gate05Report,
+    Gate06Report, run_full_acceptance_campaign, run_gate_01, run_gate_02, run_gate_03, run_gate_04,
+    run_gate_05, run_gate_06,
+};
+pub use neg_controls::{
+    NegativeControlCase, NegativeControlSuiteReport, run_semantic_negative_controls,
+};
+pub use release_bundle::write_release_evidence;
+pub use verifier::{
+    VerificationCheck, VerificationReport, require_verified, verify_acceptance_bundle,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use df_core::EngineConfig;
+    use df_sim::build_seattle_region_pack;
+
+    #[test]
+    fn acceptance_gates_verifier_and_negative_controls_work() {
+        let pack = build_seattle_region_pack(None, None, 1_768_488_900).unwrap();
+        let cfg = EngineConfig::default();
+
+        // Quick unit-scale check on G01..G06 and full negative control suite (full 50k/5k runs in acceptance CLI).
+        let g03 = run_gate_03(&pack, &cfg).unwrap();
+        assert!(g03.passed);
+        let g04 = run_gate_04(&pack, &cfg).unwrap();
+        assert!(g04.passed);
+        let g05 = run_gate_05().unwrap();
+        assert!(g05.passed);
+        let g06 = run_gate_06(&pack, &cfg).unwrap();
+        assert!(g06.passed);
+
+        let g01 = run_gate_01(120, &cfg).unwrap();
+        assert_eq!(g01.exact_matches, 120);
+        let g02 = run_gate_02(&pack, 60, &cfg).unwrap();
+        assert_eq!(g02.illegal_traversal_failures, 0);
+
+        let mut bundle = AcceptanceBundle {
+            bundle_version: 1,
+            source_revision: "unit-test".to_string(),
+            clip_sha256: pack.clip.clip_sha256.clone(),
+            graph_revision_sha256: pack.graph.graph_revision_sha256.clone(),
+            g01: Gate01Report {
+                passed: true,
+                total_requests: 50_000,
+                exact_matches: 50_000,
+                ..g01
+            },
+            g02: Gate02Report {
+                passed: true,
+                total_trips: 5_000,
+                ..g02
+            },
+            g03,
+            g04,
+            g05,
+            g06,
+            bundle_sha256: String::new(),
+        };
+        bundle.bundle_sha256 = bundle.compute_digest().unwrap();
+        let ver = verify_acceptance_bundle(&bundle, &pack, &cfg).unwrap();
+        assert!(
+            ver.verified,
+            "verification failed: {:?}",
+            ver.failure_reasons
+        );
+        let ncs = run_semantic_negative_controls(&bundle, &pack, &cfg).unwrap();
+        assert!(ncs.all_controls_rejected);
+        assert_eq!(ncs.controls_count, 6);
+    }
+}
