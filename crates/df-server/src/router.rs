@@ -1,0 +1,40 @@
+use std::sync::Arc;
+
+use axum::{
+    Router,
+    routing::{get, post},
+};
+use tower_http::{cors::CorsLayer, services::ServeDir};
+
+use crate::handlers::{
+    get_alternation_demo, get_health, get_region, get_tile, post_gps_ping, post_ingest_feed,
+    post_offroute, post_privacy_purge, post_replay, post_route, post_whatif_sweep,
+};
+use crate::state::AppState;
+
+/// Builds the Axum router serving both the JSON API and optional static Web UI bundle.
+pub fn build_router(state: Arc<AppState>) -> Router {
+    let api = Router::new()
+        .route("/api/v1/health", get(get_health))
+        .route("/api/v1/region", get(get_region))
+        .route("/api/v1/route", post(post_route))
+        .route("/api/v1/whatif", post(post_whatif_sweep))
+        .route("/api/v1/demo/alternation", get(get_alternation_demo))
+        .route("/api/v1/replay", post(post_replay))
+        .route("/api/v1/overlays/ingest", post(post_ingest_feed))
+        .route("/api/v1/offroute", post(post_offroute))
+        .route("/api/v1/tiles/{z}/{x}/{y}", get(get_tile))
+        .route("/api/v1/privacy/gps", post(post_gps_ping))
+        .route("/api/v1/privacy/purge", post(post_privacy_purge))
+        .with_state(state.clone());
+
+    let app = if let Some(ref dist_dir) = state.web_dist_dir
+        && dist_dir.exists()
+    {
+        api.fallback_service(ServeDir::new(dist_dir))
+    } else {
+        api
+    };
+
+    app.layer(CorsLayer::permissive())
+}

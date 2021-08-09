@@ -1,0 +1,26 @@
+[package]
+name = "df-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "detour"
+path = "src/main.rs"
+
+[dependencies]
+df-core = { path = "../df-core" }
+df-policy = { path = "../df-policy" }
+df-osm = { path = "../df-osm" }
+df-overlay = { path = "../df-overlay" }
+df-uncertainty = { path = "../df-uncertainty" }
+df-search = { path = "../df-search" }
+df-sim = { path = "../df-sim" }
+df-verify = { path = "../df-verify" }
+df-server = { path = "../df-server" }
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

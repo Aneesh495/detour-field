@@ -9,6 +9,8 @@ members = [
     "crates/df-search",
     "crates/df-sim",
     "crates/df-verify",
+    "crates/df-server",
+    "crates/df-cli",
 ]
 
 [workspace.package]
