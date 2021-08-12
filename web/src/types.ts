@@ -1,0 +1,286 @@
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+
+export interface BoundingBox {
+  min_lat: number;
+  min_lon: number;
+  max_lat: number;
+  max_lon: number;
+}
+
+export interface RegionalLandmark {
+  id: string;
+  label: string;
+  node_id: number;
+  lat: number;
+  lon: number;
+  category: string;
+}
+
+export interface RoadNode {
+  id: number;
+  osm_node_id: number;
+  pos: LatLon;
+  elevation_m: number;
+  safe_waiting_allowed: boolean;
+  is_signalized: boolean;
+}
+
+export interface RoadEdge {
+  id: number;
+  osm_way_id: number;
+  name: string;
+  class: string;
+  from_node: number;
+  to_node: number;
+  geometry: LatLon[];
+  length_m: number;
+  base_speed_mps: number;
+  free_flow_sec: number;
+  lanes: number;
+  is_bridge: boolean;
+  is_tunnel: boolean;
+  toll_facility_id: string | null;
+  ferry_route_id: string | null;
+}
+
+export interface RegionSummary {
+  region_name: string;
+  attribution: string;
+  license: string;
+  bbox: BoundingBox;
+  clip_sha256: string;
+  graph_revision_sha256: string;
+  landmarks: RegionalLandmark[];
+  nodes: RoadNode[];
+  edges: RoadEdge[];
+}
+
+export interface ArrivalDistribution {
+  sample_count: number;
+  mean_sec: number;
+  std_dev_sec: number;
+  p10_sec: number;
+  p25_sec: number;
+  p50_sec: number;
+  p75_sec: number;
+  p90_sec: number;
+  p95_sec: number;
+  cvar_90_sec: number;
+  missed_arrival_prob: number;
+}
+
+export interface TollChargeItem {
+  edge_id: number;
+  facility_id: string;
+  facility_name: string;
+  amount_cents: number;
+  charged_at_epoch: number;
+  source_reference: string;
+}
+
+export interface RouteIncidentNote {
+  event_id: string;
+  edge_id: number;
+  edge_name: string;
+  title: string;
+  description: string;
+  publisher: string;
+  confidence: number;
+  extra_delay_mean_sec: number;
+}
+
+export interface RouteAlternative {
+  route_id: string;
+  label: string;
+  edge_ids: number[];
+  node_ids: number[];
+  polyline: LatLon[];
+  distance_m: number;
+  distribution: ArrivalDistribution;
+  total_toll_cents: number;
+  toll_breakdown: TollChargeItem[];
+  total_energy_wh: number;
+  total_wait_sec: number;
+  incidents: RouteIncidentNote[];
+  utility_score: number;
+  road_summary: string[];
+  explanation: string;
+}
+
+export interface SnappedOverlay {
+  event_id: string;
+  edge_id: number;
+  edge_name: string;
+  kind: string;
+  title: string;
+  description: string;
+  start_epoch: number;
+  valid_until_epoch: number;
+  known_at_epoch: number;
+  confidence: number;
+  snap_distance_m: number;
+  publisher: string;
+  license: string;
+  effect: {
+    is_closed: boolean;
+    speed_multiplier: number;
+    extra_delay_mean_sec: number;
+  };
+}
+
+export interface OverlayRevision {
+  eval_epoch: number;
+  active_overlays: SnappedOverlay[];
+  dropped_expired_count: number;
+  deduplicated_merged_count: number;
+  rejected_policy_count: number;
+  degraded_mode: string;
+  overlay_revision_sha256: string;
+}
+
+export interface RoutePlanResult {
+  graph_revision_sha256: string;
+  overlay_revision_sha256: string;
+  origin_node: number;
+  dest_node: number;
+  departure_epoch: number;
+  alternatives: RouteAlternative[];
+  point_estimate_baseline: RouteAlternative | null;
+  toll_only_baseline: RouteAlternative | null;
+  expansions_used: number;
+}
+
+export interface NavCue {
+  step_index: number;
+  road_name: string;
+  maneuver: string;
+  distance_m: number;
+  expected_sec: number;
+  toll_cents: number;
+  advisory_flag: boolean;
+}
+
+export interface NavCueBundle {
+  route_id: string;
+  high_speed_hud_mode: boolean;
+  offline_fallback_active: boolean;
+  primary_cue_text: string;
+  cues: NavCue[];
+}
+
+export interface RouteQueryResponse {
+  cache_hit: boolean;
+  degraded_mode: string;
+  overlay_revision: OverlayRevision;
+  plan: RoutePlanResult;
+  nav_cues: NavCueBundle;
+}
+
+export interface WhatIfPoint {
+  departure_epoch: number;
+  local_hhmm: string;
+  chosen_route_id: string;
+  primary_corridor: string;
+  p50_sec: number;
+  p90_sec: number;
+  toll_cents: number;
+  energy_wh: number;
+  missed_arrival_prob: number;
+  explanation: string;
+}
+
+export interface BoundaryAlternationDemo {
+  before_departure_epoch: number;
+  after_departure_epoch: number;
+  before_chosen_route_id: string;
+  after_chosen_route_id: string;
+  before_corridor: string[];
+  after_corridor: string[];
+  before_plan: RoutePlanResult;
+  after_plan: RoutePlanResult;
+  closure_never_traversed: boolean;
+  blocked_all_crossings_error_code: string | null;
+}
+
+export interface ReplayTick {
+  tick_index: number;
+  epoch_sec: number;
+  current_node: number;
+  position: LatLon;
+  speed_mps: number;
+  active_overlay_count: number;
+  decision: {
+    switch_route: boolean;
+    mandatory_legal_reroute: boolean;
+    active_route_id: string;
+    reason: string;
+  };
+  cumulative_elapsed_sec: number;
+  cumulative_toll_cents: number;
+}
+
+export interface CausalReplayReport {
+  trip_id: string;
+  ticks: ReplayTick[];
+  realized_duration_sec: number;
+  predicted_p10_sec: number;
+  predicted_p50_sec: number;
+  predicted_p90_sec: number;
+  realized_toll_cents: number;
+  missed_deadline: boolean;
+  reroute_count: number;
+  point_baseline_duration_sec: number | null;
+}
+
+export interface HealthResponse {
+  status: string;
+  region_name: string;
+  clip_sha256: string;
+  graph_revision_sha256: string;
+  offline_mode: boolean;
+  degraded_mode: string;
+  cache_entries: number;
+  cache_hits: number;
+  cache_misses: number;
+  gps_ring_len: number;
+  gps_ring_capacity: number;
+  gps_evicted: number;
+  timeline_entries: number;
+}
+
+export interface VehicleProfile {
+  id: string;
+  class: string;
+  drivetrain: string;
+  height_m: number;
+  width_m: number;
+  weight_tons: number;
+  mass_kg: number;
+  drag_area_m2: number;
+  rolling_coeff: number;
+  powertrain_efficiency: number;
+  regen_efficiency: number;
+  has_toll_transponder: boolean;
+  has_hov_eligibility: boolean;
+  carries_hazmat: boolean;
+  wheelchair_accessible_required: boolean;
+  max_grade_percent: number;
+}
+
+export interface TravelConstraints {
+  departure_epoch: number;
+  desired_arrival_epoch: number | null;
+  max_toll_cents: number | null;
+  avoid_ferries: boolean;
+  avoid_unpaved: boolean;
+  time_weight: number;
+  toll_weight: number;
+  risk_weight: number;
+  energy_weight: number;
+  risk_quantile: number;
+  max_missed_arrival_prob: number | null;
+  vehicle: VehicleProfile;
+}
