@@ -1,20 +1,28 @@
+pub mod calendar;
 pub mod config;
 pub mod digest;
+pub mod energy;
 pub mod error;
 pub mod geo;
+pub mod telemetry;
 pub mod time;
+pub mod units;
 pub mod vehicle;
 
+pub use calendar::{HolidayKind, RegionalCalendar, detect_us_holiday};
 pub use config::{CURRENT_CONFIG_VERSION, DegradedMode, EngineConfig};
 pub use digest::{
     atomic_write_bytes, atomic_write_json, canonical_sha256, sha256_bytes, sha256_file,
 };
+pub use energy::{AmbientConditions, SegmentEnergyEstimate, estimate_detailed_segment_energy};
 pub use error::{DfError, DfResult, ErrorCode, TypedErrorPayload};
 pub use geo::{
     BoundingBox, CoordFrame, LatLon, LocalEnu, SnapResult, TangentProjector, signed_turn_angle_deg,
     snap_to_polyline,
 };
+pub use telemetry::{LatencyTracker, ResourceQuotaSnapshot};
 pub use time::{DepartureSchedule, EpochSec, LocalClock, TimeWindow, TimeZoneRule, WaitingPolicy};
+pub use units::{Cents, GramsCo2, Meters, MetersPerSecond, Seconds, WattHours};
 pub use vehicle::{Drivetrain, TravelConstraints, VehicleClass, VehicleProfile};
 
 #[cfg(test)]
@@ -85,5 +93,38 @@ mod tests {
             .next_departure_wait(TimeZoneRule::UsPacific, epoch, 7200)
             .unwrap();
         assert_eq!(wait, 3840); // 64 minutes until 08:00
+    }
+
+    #[test]
+    fn holiday_calendar_and_detailed_energy_work() {
+        let cal = RegionalCalendar::default();
+        // 2026-01-01 18:00 UTC = 10:00 PST New Year's Day
+        let ny = 1_767_290_400;
+        assert_eq!(
+            cal.holiday_at(TimeZoneRule::UsPacific, ny),
+            Some(HolidayKind::NewYearsDay)
+        );
+        assert!(cal.uses_weekend_tariff(TimeZoneRule::UsPacific, ny));
+        assert!(!cal.is_school_session_day(TimeZoneRule::UsPacific, ny));
+
+        let ev = VehicleProfile::passenger_ev();
+        let uphill = estimate_detailed_segment_energy(
+            &ev,
+            1000.0,
+            20.0,
+            6.0,
+            0.2,
+            AmbientConditions::default(),
+        );
+        let downhill = estimate_detailed_segment_energy(
+            &ev,
+            1000.0,
+            20.0,
+            -6.0,
+            0.0,
+            AmbientConditions::default(),
+        );
+        assert!(uphill.total_wh.0 > downhill.total_wh.0);
+        assert!(downhill.regen_recovered_wh > 0.0);
     }
 }

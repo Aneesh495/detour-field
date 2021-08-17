@@ -102,7 +102,9 @@ impl MetersPerSecond {
 }
 
 /// Strongly typed monetary amount in US cents.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash, Serialize, Deserialize,
+)]
 pub struct Cents(pub u32);
 
 impl Cents {
