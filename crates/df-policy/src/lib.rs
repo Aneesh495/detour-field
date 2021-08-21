@@ -1,12 +1,19 @@
 pub mod audit;
+pub mod compliance;
 pub mod enforcement_filter;
+pub mod feed_trust;
 pub mod lawful_feed;
 pub mod privacy;
 
 pub use audit::{PolicyAuditEntry, PolicyAuditLog, PolicyVerdict};
+pub use compliance::{
+    ComplianceVerdict, CorridorComplianceRule, audit_corridor_compliance,
+    enforce_corridor_compliance,
+};
 pub use enforcement_filter::{
     OverlaySanityCheck, reject_arbitrary_enforcement_json, validate_public_incident_text,
 };
+pub use feed_trust::FeedMonotonicityTracker;
 pub use lawful_feed::{FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, PermittedLicense};
 pub use privacy::{
     GpsPrivacyRingBuffer, LocalTimelineEntry, LocalTimelineStore, MinimizedGpsSample,
@@ -109,5 +116,46 @@ mod tests {
         )
         .unwrap();
         assert!(log.verify_chain().unwrap());
+    }
+
+    #[test]
+    fn feed_monotonicity_and_corridor_compliance_enforce_boundaries() {
+        let mut tracker = FeedMonotonicityTracker::new(65_536);
+        let payload = b"wzdx-v1";
+        let meta = FeedSourceMetadata {
+            source_id: "wsdot".to_string(),
+            publisher: "WSDOT".to_string(),
+            kind: LawfulFeedKind::OfficialDotWzdx,
+            license: PermittedLicense::Cc0_1_0,
+            authoritative_epoch: 1000,
+            known_at_epoch: 1005,
+            valid_until_epoch: 2000,
+            max_allowed_age_sec: 1200,
+            payload_sha256: sha256_bytes(payload),
+            independently_supplied: false,
+        };
+        assert!(tracker.verify_and_record(&meta, payload).is_ok());
+
+        let mut stale = meta.clone();
+        stale.authoritative_epoch = 900;
+        assert_eq!(
+            tracker.verify_and_record(&stale, payload).unwrap_err().code,
+            ErrorCode::PolicyUntrustedSource
+        );
+
+        let tunnel_rule = CorridorComplianceRule {
+            corridor_name: "Mount Baker Tunnel".to_string(),
+            is_tunnel: true,
+            is_bridge: false,
+            max_height_m: Some(4.2),
+            max_weight_tons: Some(40.0),
+            max_width_m: Some(2.6),
+            hazmat_explosive_allowed: false,
+            max_grade_percent: 3.0,
+            wheelchair_curb_accessible: false,
+        };
+        let mut truck = df_core::VehicleProfile::freight_box_truck();
+        truck.carries_hazmat = true;
+        assert!(enforce_corridor_compliance(&truck, &tunnel_rule).is_err());
     }
 }
