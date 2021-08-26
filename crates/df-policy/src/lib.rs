@@ -4,6 +4,7 @@ pub mod enforcement_filter;
 pub mod feed_trust;
 pub mod lawful_feed;
 pub mod privacy;
+pub mod retention;
 
 pub use audit::{PolicyAuditEntry, PolicyAuditLog, PolicyVerdict};
 pub use compliance::{
@@ -18,6 +19,7 @@ pub use lawful_feed::{FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, Pe
 pub use privacy::{
     GpsPrivacyRingBuffer, LocalTimelineEntry, LocalTimelineStore, MinimizedGpsSample,
 };
+pub use retention::{PrivacyComplianceSnapshot, scrub_and_verify_no_pii};
 
 #[cfg(test)]
 mod tests {
