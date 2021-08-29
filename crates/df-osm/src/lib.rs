@@ -1,9 +1,14 @@
 pub mod access;
 pub mod clip;
 pub mod compiler;
+pub mod elevation;
+pub mod osm_xml;
 pub mod raw;
 pub mod restrictions;
+pub mod school_zones;
+pub mod spatial_index;
 pub mod tariffs;
+pub mod turn_lanes;
 
 pub use access::{
     ConditionalAccessRule, EdgeAccessPolicy, RoadClass, SurfaceKind, parse_conditional_rule,
@@ -11,11 +16,18 @@ pub use access::{
 };
 pub use clip::SpatialClip;
 pub use compiler::{RoadEdge, RoadGraph, RoadNode, TidalDirectionRule, TurnArc};
+pub use elevation::{compute_clamped_grade_percent, fallback_elevation_m};
+pub use osm_xml::parse_osm_xml;
 pub use raw::{OsmRawNode, OsmRawRelation, OsmRawWay, OsmRelationMember, ParsedOsmBundle};
 pub use restrictions::{TurnRestrictionKind, TurnRestrictionRule};
+pub use school_zones::{
+    is_school_zone_active, parse_multi_conditional_rules, parse_reversible_oneway_windows,
+};
+pub use spatial_index::SpatialEdgeGrid;
 pub use tariffs::{
     FerryTariff, TariffReconciliationCase, TollBand, TollSchedule, reconcile_tariff_cases,
 };
+pub use turn_lanes::{LaneConnectivityProfile, LaneDirection};
 
 #[cfg(test)]
 mod tests {
@@ -67,5 +79,41 @@ mod tests {
         assert_eq!(peak_toll, 450);
         ev.has_toll_transponder = false;
         assert_eq!(sched.compute_toll_cents(1_768_492_800, &ev), 650);
+    }
+
+    #[test]
+    fn parses_osm_xml_reversible_windows_and_turn_lanes() {
+        let xml = r#"
+        <osm version="0.6">
+          <node id="1" lat="47.61" lon="-122.33"/>
+          <node id="2" lat="47.62" lon="-122.32"/>
+          <way id="50">
+            <nd ref="1"/>
+            <nd ref="2"/>
+            <tag k="highway" v="motorway"/>
+            <tag k="name" v="I 5 Express"/>
+            <tag k="oneway" v="reversible"/>
+            <tag k="oneway:conditional" v="-1 @ (Mo-Fr 05:00-11:00); yes @ (Mo-Fr 11:15-23:00)"/>
+            <tag k="access" v="no"/>
+            <tag k="access:conditional" v="yes @ (Mo-Fr 05:00-11:00; Mo-Fr 11:15-23:00)"/>
+          </way>
+        </osm>"#;
+        let bundle = parse_osm_xml(xml).unwrap();
+        assert_eq!(bundle.nodes.len(), 2);
+        assert_eq!(bundle.ways.len(), 1);
+        let bbox = BoundingBox::new(47.60, -122.35, 47.65, -122.30).unwrap();
+        let clip = SpatialClip::build("xml", "I5 Express", "2026-12-29", bbox, bundle).unwrap();
+        let graph = RoadGraph::compile(&clip, TimeZoneRule::UsPacific, vec![], vec![]).unwrap();
+        assert!(!graph.edges.is_empty());
+        assert!(graph.edges[0].access.motor_vehicle_allowed);
+        assert!(graph.edges[0].tidal_rule.is_some());
+
+        let lanes = LaneConnectivityProfile::from_osm_tags(
+            Some("left|through|through;right"),
+            Some("designated||"),
+            3,
+        );
+        assert_eq!(lanes.lane_count, 3);
+        assert!(lanes.weave_penalty_sec(45.0, false) >= 2.0);
     }
 }

@@ -9,7 +9,10 @@ use df_core::{
 
 use crate::access::{EdgeAccessPolicy, RoadClass, parse_maxspeed_mps};
 use crate::clip::SpatialClip;
+use crate::elevation::fallback_elevation_m;
 use crate::restrictions::{TurnRestrictionKind, TurnRestrictionRule};
+use crate::school_zones::parse_reversible_oneway_windows;
+use crate::spatial_index::SpatialEdgeGrid;
 use crate::tariffs::{FerryTariff, TollSchedule};
 
 /// Compiled junction node in the road network.
@@ -85,6 +88,7 @@ pub struct RoadGraph {
     pub outgoing_turns: Vec<Vec<u32>>,
     pub toll_schedules: Vec<TollSchedule>,
     pub ferry_tariffs: Vec<FerryTariff>,
+    pub spatial_grid: SpatialEdgeGrid,
     pub graph_revision_sha256: String,
 }
 
@@ -103,10 +107,25 @@ impl RoadGraph {
         self.ferry_tariffs.iter().find(|f| f.route_id == route_id)
     }
 
-    /// Snaps a geographic coordinate onto the nearest road edge within `max_dist_m`.
+    /// Snaps a geographic coordinate onto the nearest road edge within `max_dist_m` using the spatial grid index.
     pub fn snap_nearest_edge(&self, point: LatLon, max_dist_m: f64) -> Option<(u32, f64)> {
         let proj = self.projector();
+        let candidates = self.spatial_grid.query_candidates(point, 2);
         let mut best: Option<(u32, f64)> = None;
+        for eid in candidates {
+            if let Some(edge) = self.edges.get(eid as usize)
+                && let Some(snap) = snap_to_polyline(&proj, point, &edge.geometry)
+                && snap.distance_m <= max_dist_m
+            {
+                match best {
+                    Some((_, d)) if snap.distance_m >= d => {}
+                    _ => best = Some((edge.id, snap.distance_m)),
+                }
+            }
+        }
+        if best.is_some() {
+            return best;
+        }
         for edge in &self.edges {
             if let Some(snap) = snap_to_polyline(&proj, point, &edge.geometry)
                 && snap.distance_m <= max_dist_m
@@ -147,7 +166,7 @@ impl RoadGraph {
                 n.tags
                     .get("ele")
                     .and_then(|s| s.parse::<f64>().ok())
-                    .unwrap_or(15.0)
+                    .unwrap_or_else(|| fallback_elevation_m(pos, false, false))
             });
             let sig = n
                 .tags
@@ -244,7 +263,9 @@ impl RoadGraph {
             let is_bridge = way.tags.get("bridge").map(|s| s == "yes").unwrap_or(false);
             let is_tunnel = way.tags.get("tunnel").map(|s| s == "yes").unwrap_or(false);
             let toll_facility_id = way.tags.get("toll:facility").cloned().or_else(|| {
-                if way.tags.get("toll").map(|s| s == "yes").unwrap_or(false) {
+                let is_sr520_bridge =
+                    way.tags.get("ref").map(|r| r == "SR 520").unwrap_or(false) && is_bridge;
+                if way.tags.get("toll").map(|s| s == "yes").unwrap_or(false) || is_sr520_bridge {
                     Some("wsdot-sr520-bridge".to_string())
                 } else {
                     None
@@ -264,6 +285,11 @@ impl RoadGraph {
                 .tags
                 .get("reversible:window")
                 .and_then(|s| crate::access::parse_time_window(s))
+                .or_else(|| {
+                    way.tags
+                        .get("oneway:conditional")
+                        .and_then(|s| parse_reversible_oneway_windows(s).0.into_iter().next())
+                })
                 .map(|w| TidalDirectionRule {
                     open_window: w,
                     label: way
@@ -504,6 +530,8 @@ impl RoadGraph {
             }
         }
 
+        let spatial_grid = SpatialEdgeGrid::build(clip.bbox, &edges, 64, 64);
+
         let mut graph = Self {
             clip_id: clip.clip_id.clone(),
             clip_sha256: clip.clip_sha256.clone(),
@@ -517,6 +545,7 @@ impl RoadGraph {
             outgoing_turns,
             toll_schedules,
             ferry_tariffs,
+            spatial_grid,
             graph_revision_sha256: String::new(),
         };
         graph.graph_revision_sha256 = graph.compute_revision_sha256()?;

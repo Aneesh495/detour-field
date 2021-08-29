@@ -167,16 +167,36 @@ impl EdgeAccessPolicy {
 
     pub fn from_osm_tags(tags: &HashMap<String, String>, class: RoadClass) -> Self {
         let mut policy = Self::default();
+        if let Some(cond) = tags
+            .get("motor_vehicle:conditional")
+            .or_else(|| tags.get("access:conditional"))
+        {
+            let mut rules = crate::school_zones::parse_multi_conditional_rules(cond);
+            if rules.is_empty()
+                && let Some(single) = parse_conditional_rule(cond)
+            {
+                rules.push(single);
+            }
+            policy.conditional_rules.extend(rules);
+        }
         if let Some(access) = tags.get("motor_vehicle").or_else(|| tags.get("access")) {
             let low = access.to_ascii_lowercase();
-            if matches!(low.as_str(), "no" | "private" | "agricultural" | "forestry") {
+            let has_allow_cond = policy.conditional_rules.iter().any(|r| r.allow_entry);
+            if matches!(low.as_str(), "no" | "private" | "agricultural" | "forestry")
+                && !has_allow_cond
+            {
                 policy.motor_vehicle_allowed = false;
             }
         }
         if tags.get("hov").map(|s| s == "designated").unwrap_or(false) {
             policy.hov_required = true;
         }
-        if tags.get("hazmat").map(|s| s == "no").unwrap_or(false) {
+        if tags.get("hazmat").map(|s| s == "no").unwrap_or(false)
+            || tags
+                .get("hazmat:explosive")
+                .map(|s| s == "no")
+                .unwrap_or(false)
+        {
             policy.hazmat_allowed = false;
         }
         policy.max_height_m = tags.get("maxheight").and_then(|s| parse_meters(s));
@@ -200,13 +220,6 @@ impl EdgeAccessPolicy {
             || matches!(class, RoadClass::Motorway | RoadClass::MotorwayLink)
         {
             policy.wheelchair_curb_friendly = false;
-        }
-        if let Some(cond) = tags
-            .get("motor_vehicle:conditional")
-            .or_else(|| tags.get("access:conditional"))
-            && let Some(rule) = parse_conditional_rule(cond)
-        {
-            policy.conditional_rules.push(rule);
         }
         if tags.get("school_zone").map(|s| s == "yes").unwrap_or(false)
             || tags
