@@ -37,7 +37,17 @@ pub fn normalize_and_snap_overlay(
     };
 
     let mut candidates: Vec<(&RoadEdge, f64, f64)> = Vec::new();
-    for edge in &graph.edges {
+    let grid_ids = graph.spatial_grid.query_candidates(anchor, 3);
+    let edge_iter: Vec<&RoadEdge> = if !grid_ids.is_empty() {
+        grid_ids
+            .iter()
+            .filter_map(|&eid| graph.edges.get(eid as usize))
+            .collect()
+    } else {
+        graph.edges.iter().collect()
+    };
+
+    for edge in edge_iter {
         let Some(snap) = snap_to_polyline(&proj, anchor, &edge.geometry) else {
             continue;
         };

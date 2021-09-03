@@ -1,11 +1,19 @@
+pub mod corridor_matcher;
 pub mod events;
 pub mod normalize;
+pub mod open511;
 pub mod revision;
+pub mod tidal_control;
+pub mod weather_hazard;
 pub mod wzdx;
 
+pub use corridor_matcher::match_corridor_polyline;
 pub use events::{OverlayKind, RawOverlayInput, SnappedOverlay, TrafficEffect};
 pub use normalize::{normalize_and_snap_overlay, normalize_external_point};
+pub use open511::parse_open511_json;
 pub use revision::OverlayRevision;
+pub use tidal_control::TidalControlBulletin;
+pub use weather_hazard::{WeatherHazardType, WeatherRoadAdvisory};
 pub use wzdx::parse_wzdx_v42_geojson;
 
 #[cfg(test)]
@@ -96,5 +104,42 @@ mod tests {
         .unwrap();
         assert!(expired_rev.active_overlays.is_empty());
         assert_eq!(expired_rev.dropped_expired_count, 2);
+    }
+
+    #[test]
+    fn parses_open511_weather_and_corridor_matcher() {
+        let graph = sample_graph();
+        let o511 = br#"{
+          "events": [{
+            "id": "seattle-511-9",
+            "status": "ACTIVE",
+            "headline": "SR 520 eastbound lane closure",
+            "event_type": "CONSTRUCTION",
+            "severity": "MAJOR",
+            "roads": [{"name": "SR 520", "direction": "EB", "state": "SOME_LANES_CLOSED"}],
+            "schedule": {"intervals": ["2026-01-15T14:00:00Z/2026-01-15T18:00:00Z"]},
+            "geography": {"type": "LineString", "coordinates": [[-122.285, 47.640], [-122.255, 47.640]]}
+          }]
+        }"#;
+        let parsed =
+            parse_open511_json(o511, "seattle-511", "Seattle DOT", 1_768_487_400, 7200).unwrap();
+        assert_eq!(parsed.len(), 1);
+        let matched = match_corridor_polyline(&graph, &parsed[0], 250.0, 4).unwrap();
+        assert_eq!(matched.len(), 1);
+
+        let wx = WeatherRoadAdvisory {
+            advisory_id: "nws-wind-1".to_string(),
+            hazard: WeatherHazardType::HighWindBridgeRestriction,
+            publisher: "NWS Seattle".to_string(),
+            road_name: "SR 520".to_string(),
+            anchor: df_core::LatLon::new(47.640, -122.270).unwrap(),
+            wind_gust_mph: 62.0,
+            standing_water_cm: 0.0,
+            start_epoch: 1_768_487_000,
+            valid_until_epoch: 1_768_495_000,
+            known_at_epoch: 1_768_487_000,
+        };
+        let wx_raw = wx.to_raw_overlay().unwrap();
+        assert!(wx_raw.effect.is_closed);
     }
 }
