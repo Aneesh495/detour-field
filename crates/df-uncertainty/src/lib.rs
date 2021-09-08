@@ -1,12 +1,20 @@
 pub mod baseline;
+pub mod calibration;
+pub mod copula;
 pub mod correlation;
 pub mod ensemble;
 pub mod metrics;
+pub mod sensitivity;
+pub mod spillback;
 
 pub use baseline::point_estimate_edge_sec;
+pub use calibration::{CalibrationSummary, crps_empirical, evaluate_calibration};
+pub use copula::{PairwiseCorrelationStats, measure_pairwise_correlation, sample_student_t_copula};
 pub use correlation::{cholesky_lower, normal_from_uniform, spatial_correlation_matrix};
 pub use ensemble::ScenarioEnsemble;
 pub use metrics::{ArrivalDistribution, pinball_loss};
+pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
+pub use spillback::compute_upstream_spillback;
 
 #[cfg(test)]
 mod tests {
@@ -54,5 +62,20 @@ mod tests {
         let dist = ArrivalDistribution::from_samples(&samples_0, Some(75.0));
         assert!(dist.p90_sec >= dist.p50_sec);
         assert!(dist.cvar_90_sec >= dist.p90_sec);
+
+        let samples_1: Vec<f64> = (0..64).map(|s| ens.edge_duration_sec(1, 60.0, s)).collect();
+        let pair_corr = measure_pairwise_correlation(&samples_0, &samples_1);
+        assert!(pair_corr.pearson_r > 0.35);
+
+        let t_samples = sample_student_t_copula(&cov, 5.0, 32, 99).unwrap();
+        assert_eq!(t_samples.len(), 32);
+
+        let cal = evaluate_calibration(&[(samples_0.clone(), dist.p50_sec)]);
+        assert_eq!(cal.observations, 1);
+        assert!(cal.mean_crps_sec >= 0.0);
+
+        let attrib = attribute_route_variance(&graph, &ens, &[0, 1]);
+        assert_eq!(attrib.len(), 2);
+        let _spill = compute_upstream_spillback(&graph, &rev, 2);
     }
 }
