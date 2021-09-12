@@ -1,19 +1,29 @@
+pub mod alt_landmarks;
 pub mod cache;
 pub mod explain;
+pub mod maneuvers;
 pub mod oracle;
+pub mod pareto;
 pub mod router;
 pub mod state;
+pub mod waypoints;
 
+pub use alt_landmarks::AltLandmarkTable;
 pub use cache::{RevisionRouteCache, RouteCacheKey};
 pub use explain::{
     HysteresisController, OffRouteRecoveryStatus, RerouteDecision, attach_route_explanations,
     detect_off_route, is_route_still_legal,
 };
+pub use maneuvers::{
+    EnrichedManeuver, RouteDiffSummary, compare_route_alternatives, synthesize_enriched_maneuvers,
+};
 pub use oracle::{OracleComparison, run_exhaustive_oracle_check};
+pub use pareto::{RouteObjectivePoint, pareto_non_dominated, select_knee_point_index};
 pub use router::{RoutePlanResult, search_routes};
 pub use state::{
     RouteAlternative, RouteIncidentNote, TollChargeItem, WaitingStop, compute_utility_score,
 };
+pub use waypoints::{MultiLegRoutePlan, search_multi_stop_route};
 
 #[cfg(test)]
 mod tests {
@@ -142,5 +152,35 @@ mod tests {
                 .iter()
                 .any(|r| r.contains("I-90"))
         );
+
+        let alt_table = AltLandmarkTable::build(&graph, 4);
+        assert!(alt_table.lower_bound_sec(0, 3) > 0.0);
+
+        let plan_clear =
+            search_routes(&graph, &rev_clear, &ens_clear, 0, 3, &constraints, &cfg).unwrap();
+        let frontier = pareto_non_dominated(&plan_clear.alternatives);
+        assert!(!frontier.is_empty());
+        assert!(select_knee_point_index(&frontier).is_some());
+
+        let multi = search_multi_stop_route(
+            &graph,
+            &rev_clear,
+            &ens_clear,
+            &[0, 1, 3],
+            &constraints,
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(multi.legs.len(), 2);
+
+        let maneuvers = synthesize_enriched_maneuvers(&graph, &plan_clear.alternatives[0]);
+        assert!(!maneuvers.is_empty());
+        if plan_clear.alternatives.len() >= 2 {
+            let diff = compare_route_alternatives(
+                &plan_clear.alternatives[0],
+                &plan_clear.alternatives[1],
+            );
+            assert!(!diff.narrative.is_empty());
+        }
     }
 }
