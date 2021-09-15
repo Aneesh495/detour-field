@@ -1,9 +1,16 @@
 pub mod adversarial;
+pub mod calibration_runner;
+pub mod real_metro;
 pub mod regional_pack;
 pub mod replay;
 pub mod tiles;
+pub mod weather_storm;
 
 pub use adversarial::{BoundaryAlternationDemo, run_boundary_alternation_demo};
+pub use calibration_runner::{
+    ComparativeAnalysisReport, PolicyComparisonRow, run_comparative_analysis,
+};
+pub use real_metro::{RealMetroCompileSummary, compile_real_seattle_metro};
 pub use regional_pack::{
     EMBEDDED_SEATTLE_CORRIDOR_OSM, EMBEDDED_SEATTLE_WZDX, RegionPack, RegionalLandmark,
     build_seattle_region_pack,
@@ -13,6 +20,7 @@ pub use tiles::{
     NavCue, NavCueBundle, OfflineTilePyramid, OfflineTileRoad, OfflineVectorTile, build_nav_cues,
     latlon_to_tile,
 };
+pub use weather_storm::PugetSoundStormScenario;
 
 #[cfg(test)]
 mod tests {
@@ -77,5 +85,27 @@ mod tests {
         .unwrap();
         assert!(!replay.ticks.is_empty());
         assert!(replay.realized_duration_sec > 0.0);
+
+        let storm = PugetSoundStormScenario {
+            scenario_id: "storm-1".to_string(),
+            wind_gust_mph: 60.0,
+            rainfall_mm_hr: 28.0,
+            start_epoch: 1_768_489_500,
+            duration_sec: 7200,
+        };
+        let storm_ov = storm.generate_overlays().unwrap();
+        assert_eq!(storm_ov.len(), 2);
+
+        let comp = run_comparative_analysis(&pack, origin, dest, 1_768_489_500, &cfg).unwrap();
+        assert_eq!(comp.policies.len(), 3);
+
+        let osm_raw = std::path::Path::new("../../data/seattle-pack/raw/seattle_overpass.json");
+        let wz_raw = std::path::Path::new("../../data/seattle-pack/raw/wsdot_wzdx_live.json");
+        if osm_raw.exists() && wz_raw.exists() {
+            let (_g, _rev, sum) =
+                compile_real_seattle_metro(osm_raw, wz_raw, 1_767_024_000).unwrap();
+            assert!(sum.edge_count > 1000);
+            assert!(sum.turn_arc_count > 1000);
+        }
     }
 }
