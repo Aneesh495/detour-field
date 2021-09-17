@@ -1,6 +1,8 @@
 pub mod gates;
+pub mod invariants;
 pub mod neg_controls;
 pub mod release_bundle;
+pub mod stress_bench;
 pub mod verifier;
 
 pub use gates::{
@@ -8,10 +10,12 @@ pub use gates::{
     Gate06Report, run_full_acceptance_campaign, run_gate_01, run_gate_02, run_gate_03, run_gate_04,
     run_gate_05, run_gate_06,
 };
+pub use invariants::{InvariantCheckResult, run_domain_invariants_suite};
 pub use neg_controls::{
     NegativeControlCase, NegativeControlSuiteReport, run_semantic_negative_controls,
 };
 pub use release_bundle::write_release_evidence;
+pub use stress_bench::{StressRecoveryReport, run_stress_and_recovery_checks};
 pub use verifier::{
     VerificationCheck, VerificationReport, require_verified, verify_acceptance_bundle,
 };
@@ -74,5 +78,14 @@ mod tests {
         let ncs = run_semantic_negative_controls(&bundle, &pack, &cfg).unwrap();
         assert!(ncs.all_controls_rejected);
         assert_eq!(ncs.controls_count, 6);
+
+        let invs = run_domain_invariants_suite(&pack.graph, &cfg).unwrap();
+        assert!(invs.iter().all(|i| i.passed));
+        let stress = run_stress_and_recovery_checks(&pack, &cfg).unwrap();
+        assert!(stress.atomic_roundtrip_sha_match);
+        assert!(stress.restart_reload_route_match);
+        assert!(stress.cache_eviction_bounded);
+        assert!(stress.invalid_config_rejected);
+        assert!(stress.within_storage_budget);
     }
 }
