@@ -1,6 +1,10 @@
+pub mod audit_handler;
+pub mod calibration_handler;
 pub mod handlers;
 pub mod router;
 pub mod state;
+pub mod tariff_handler;
+pub mod waypoints_handler;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

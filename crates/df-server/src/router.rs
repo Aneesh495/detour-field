@@ -6,11 +6,15 @@ use axum::{
 };
 use tower_http::{cors::CorsLayer, services::ServeDir};
 
+use crate::audit_handler::get_audit_and_privacy;
+use crate::calibration_handler::{post_calibration, post_storm_sim};
 use crate::handlers::{
     get_alternation_demo, get_health, get_region, get_tile, post_gps_ping, post_ingest_feed,
     post_offroute, post_privacy_purge, post_replay, post_route, post_whatif_sweep,
 };
 use crate::state::AppState;
+use crate::tariff_handler::post_tariff_calculate;
+use crate::waypoints_handler::{post_sensitivity, post_waypoints};
 
 /// Builds the Axum router serving both the JSON API and optional static Web UI bundle.
 pub fn build_router(state: Arc<AppState>) -> Router {
@@ -18,7 +22,13 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/region", get(get_region))
         .route("/api/v1/route", post(post_route))
+        .route("/api/v1/waypoints", post(post_waypoints))
+        .route("/api/v1/sensitivity", post(post_sensitivity))
         .route("/api/v1/whatif", post(post_whatif_sweep))
+        .route("/api/v1/calibration", post(post_calibration))
+        .route("/api/v1/storms/simulate", post(post_storm_sim))
+        .route("/api/v1/tariffs/calculate", post(post_tariff_calculate))
+        .route("/api/v1/audit", get(get_audit_and_privacy))
         .route("/api/v1/demo/alternation", get(get_alternation_demo))
         .route("/api/v1/replay", post(post_replay))
         .route("/api/v1/overlays/ingest", post(post_ingest_feed))
