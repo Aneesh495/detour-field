@@ -1,3 +1,5 @@
+mod commands;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -125,6 +127,34 @@ enum Commands {
         web_dist: PathBuf,
         #[arg(long, default_value_t = 8790)]
         port: u16,
+    },
+    /// Runs comparative calibration and baseline analysis.
+    Research {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+        #[arg(long, default_value = "evidence/research")]
+        out_dir: PathBuf,
+    },
+    /// Compiles and summarizes a raw Overpass OSM + WZDx extract.
+    CheckMetro {
+        #[arg(long, default_value = "data/seattle-pack/raw/seattle_overpass.json")]
+        osm_json: PathBuf,
+        #[arg(long, default_value = "data/seattle-pack/raw/wsdot_wzdx_live.json")]
+        wzdx_json: PathBuf,
+        #[arg(long, default_value = "evidence/metro_summary.json")]
+        out: PathBuf,
+    },
+    /// Reconciles toll schedules against written tariff cases.
+    Tariffs {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+    },
+    /// Runs domain invariants and stress recovery suite.
+    Invariants {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+        #[arg(long, default_value = "evidence/invariants_report.json")]
+        out: PathBuf,
     },
 }
 
@@ -383,6 +413,31 @@ async fn run(cli: Cli) -> DfResult<()> {
         } => {
             let pack = load_or_build_pack(&pack_path)?;
             df_server::serve_region_pack(pack, config, Some(web_dist), port).await?;
+        }
+        Commands::Research {
+            pack: pack_path,
+            out_dir,
+        } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            commands::cmd_research(&pack, &out_dir, &config)?;
+        }
+        Commands::CheckMetro {
+            osm_json,
+            wzdx_json,
+            out,
+        } => {
+            commands::cmd_check_metro(&osm_json, &wzdx_json, &out)?;
+        }
+        Commands::Tariffs { pack: pack_path } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            commands::cmd_tariffs(&pack)?;
+        }
+        Commands::Invariants {
+            pack: pack_path,
+            out,
+        } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            commands::cmd_invariants(&pack, &config, &out)?;
         }
     }
     Ok(())
