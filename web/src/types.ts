@@ -284,3 +284,122 @@ export interface TravelConstraints {
   max_missed_arrival_prob: number | null;
   vehicle: VehicleProfile;
 }
+
+export interface EnrichedManeuver {
+  step_index: number;
+  edge_id: number;
+  instruction: string;
+  cardinal: string;
+  distance_m: number;
+  grade_percent: number;
+  is_bridge: boolean;
+  is_tunnel: boolean;
+  toll_cents: number;
+}
+
+export interface EdgeVarianceContribution {
+  edge_id: number;
+  edge_name: string;
+  mean_sec: number;
+  std_dev_sec: number;
+  covariance_share: number;
+}
+
+export interface RouteDiffSummary {
+  primary_route_id: string;
+  alternative_route_id: string;
+  delta_p50_sec: number;
+  delta_p90_sec: number;
+  delta_toll_cents: number;
+  delta_energy_wh: number;
+  delta_risk_prob: number;
+  diverging_roads: string[];
+  narrative: string;
+}
+
+export interface MultiLegRoutePlan {
+  legs: RoutePlanResult[];
+  total_mean_sec: number;
+  total_p90_sec: number;
+  total_toll_cents: number;
+  total_energy_wh: number;
+  total_distance_m: number;
+  merged_polyline: LatLon[];
+}
+
+export interface MultiStopResponse {
+  multi_leg: MultiLegRoutePlan;
+  primary_maneuvers: EnrichedManeuver[];
+  variance_attribution: EdgeVarianceContribution[];
+  route_diffs: RouteDiffSummary[];
+}
+
+export interface CalibrationSummary {
+  observations: number;
+  coverage_80_pct: number;
+  mean_p10_p90_width_sec: number;
+  mean_crps_sec: number;
+  mean_pinball_p90_sec: number;
+  pit_bins_10: number[];
+}
+
+export interface PolicyComparisonRow {
+  policy_name: string;
+  mean_duration_sec: number;
+  p90_duration_sec: number;
+  deadline_miss_rate: number;
+  mean_toll_cents: number;
+  mean_energy_wh: number;
+}
+
+export interface ComparativeAnalysisReport {
+  region_name: string;
+  total_scenarios_evaluated: number;
+  detour_field_calibration: CalibrationSummary;
+  policies: PolicyComparisonRow[];
+}
+
+export interface PolicyAuditEntry {
+  sequence: number;
+  epoch_sec: number;
+  category: string;
+  subject_id: string;
+  verdict: string;
+  reason: string;
+  entry_sha256: string;
+}
+
+export interface PrivacyComplianceSnapshot {
+  evaluated_at_epoch: number;
+  gps_ring_len: number;
+  gps_ring_capacity: number;
+  gps_samples_evicted: number;
+  timeline_entries_local_only: number;
+  timeline_persistence_disabled: boolean;
+  purge_count: number;
+  compliant: boolean;
+}
+
+export interface AuditAndPrivacyResponse {
+  audit_chain_valid: boolean;
+  audit_head_sha256: string;
+  audit_entries: PolicyAuditEntry[];
+  privacy_compliance: PrivacyComplianceSnapshot;
+}
+
+export interface TariffReconciliationCase {
+  case_id: string;
+  facility_id: string;
+  epoch_sec: number;
+  expected_cents: number;
+  written_source_quote: string;
+}
+
+export interface TariffCalcResponse {
+  facility_id: string;
+  toll_cents: number;
+  local_hhmm: string;
+  is_weekend_or_holiday: boolean;
+  reconciliation_passed: boolean;
+  written_cases: TariffReconciliationCase[];
+}

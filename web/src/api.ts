@@ -1,9 +1,14 @@
 import type {
+  AuditAndPrivacyResponse,
   BoundaryAlternationDemo,
   CausalReplayReport,
+  ComparativeAnalysisReport,
+  EdgeVarianceContribution,
   HealthResponse,
+  MultiStopResponse,
   RegionSummary,
   RouteQueryResponse,
+  TariffCalcResponse,
   TravelConstraints,
   VehicleProfile,
   WhatIfPoint,
@@ -123,6 +128,69 @@ export function purgePrivacy(): Promise<{
   total_purges: number;
 }> {
   return requestJson("/api/v1/privacy/purge", { method: "POST" });
+}
+
+export function queryWaypoints(payload: {
+  stops: number[];
+  constraints: TravelConstraints;
+}): Promise<MultiStopResponse> {
+  return requestJson("/api/v1/waypoints", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function queryCalibration(payload: {
+  origin_node: number;
+  dest_node: number;
+  departure_epoch: number;
+}): Promise<ComparativeAnalysisReport> {
+  return requestJson("/api/v1/calibration", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function simulateStorm(payload: {
+  scenario_id: string;
+  wind_gust_mph: number;
+  rainfall_mm_hr: number;
+  start_epoch: number;
+  duration_sec: number;
+}): Promise<{
+  injected_events: number;
+  active_overlays: number;
+  overlay_revision_sha256: string;
+}> {
+  return requestJson("/api/v1/storms/simulate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function querySensitivity(payload: {
+  edge_ids: number[];
+  eval_epoch: number;
+}): Promise<{ contributions: EdgeVarianceContribution[] }> {
+  return requestJson("/api/v1/sensitivity", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAuditAndPrivacy(): Promise<AuditAndPrivacyResponse> {
+  return requestJson("/api/v1/audit");
+}
+
+export function calculateTariff(payload: {
+  facility_id: string;
+  epoch_sec: number;
+  vehicle: VehicleProfile;
+}): Promise<TariffCalcResponse> {
+  return requestJson("/api/v1/tariffs/calculate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function vehiclePreset(key: "ev" | "wheelchair" | "truck"): VehicleProfile {
