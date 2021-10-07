@@ -12,11 +12,19 @@ import {
   runReplay,
   vehiclePreset,
 } from "./api";
+import { CalibrationAndBaselinesPanel } from "./components/CalibrationAndBaselinesPanel";
 import { ControlsAndPolicyPanel } from "./components/ControlsAndPolicyPanel";
 import { DepartureWhatIfPanel } from "./components/DepartureWhatIfPanel";
+import { ElevationAndEnergyPanel } from "./components/ElevationAndEnergyPanel";
+import { ManeuverSheet } from "./components/ManeuverSheet";
 import { MapCanvas } from "./components/MapCanvas";
+import { PolicyAuditAndPrivacyPanel } from "./components/PolicyAuditAndPrivacyPanel";
 import { ReplayPanel } from "./components/ReplayPanel";
 import { RouteComparisonPanel } from "./components/RouteComparisonPanel";
+import { StormAndTidalPanel } from "./components/StormAndTidalPanel";
+import { TariffAndFerryPanel } from "./components/TariffAndFerryPanel";
+import { TileAndCacheInspector } from "./components/TileAndCacheInspector";
+import { WaypointPlannerPanel } from "./components/WaypointPlannerPanel";
 import type {
   BoundaryAlternationDemo,
   CausalReplayReport,
@@ -37,6 +45,8 @@ export const App: React.FC = () => {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [originNode, setOriginNode] = useState<number>(0);
   const [destNode, setDestNode] = useState<number>(6);
+  const [waypointNodes, setWaypointNodes] = useState<number[]>([]);
+  const [rightTab, setRightTab] = useState<"routes" | "waypoints" | "calibration" | "tariffs" | "audit">("routes");
   const [vehicleKey, setVehicleKey] = useState<"ev" | "wheelchair" | "truck">("ev");
   const [constraints, setConstraints] = useState<TravelConstraints>(() => ({
     departure_epoch: INITIAL_DEP_EPOCH,
@@ -292,6 +302,7 @@ export const App: React.FC = () => {
             activeOverlays={routeRes?.overlay_revision.active_overlays ?? []}
             originNode={originNode}
             destNode={destNode}
+            waypointNodes={waypointNodes}
             replayPos={replayPos}
             navCues={routeRes?.nav_cues ?? null}
             offlineMode={offlineMode}
@@ -314,13 +325,106 @@ export const App: React.FC = () => {
         </main>
 
         <aside className="right-panel">
-          <RouteComparisonPanel
-            alternatives={routeRes?.plan.alternatives ?? []}
-            baseline={routeRes?.plan.point_estimate_baseline ?? null}
-            selectedRouteId={selectedRouteId}
-            onSelectRoute={setSelectedRouteId}
-            navCues={routeRes?.nav_cues ?? null}
-          />
+          <div className="row" style={{ flexWrap: "wrap", gap: 4 }}>
+            {(
+              [
+                ["routes", "Routes"],
+                ["waypoints", "Waypoints"],
+                ["calibration", "Baselines"],
+                ["tariffs", "Tariffs"],
+                ["audit", "Audit & Tiles"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                className={rightTab === key ? "primary" : ""}
+                onClick={() => setRightTab(key)}
+                style={{ padding: "4px 8px", fontSize: 11 }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {rightTab === "routes" && (
+            <>
+              <RouteComparisonPanel
+                alternatives={routeRes?.plan.alternatives ?? []}
+                baseline={routeRes?.plan.point_estimate_baseline ?? null}
+                selectedRouteId={selectedRouteId}
+                onSelectRoute={setSelectedRouteId}
+                navCues={routeRes?.nav_cues ?? null}
+              />
+              <ElevationAndEnergyPanel
+                region={region}
+                selectedRoute={
+                  routeRes?.plan.alternatives.find((a) => a.route_id === selectedRouteId) ??
+                  routeRes?.plan.alternatives[0] ??
+                  null
+                }
+                vehicle={constraints.vehicle}
+              />
+            </>
+          )}
+
+          {rightTab === "waypoints" && (
+            <>
+              <WaypointPlannerPanel
+                landmarks={region?.landmarks ?? []}
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+                onWaypointsChange={setWaypointNodes}
+              />
+              <ManeuverSheet
+                alternatives={routeRes?.plan.alternatives ?? []}
+                selectedRoute={
+                  routeRes?.plan.alternatives.find((a) => a.route_id === selectedRouteId) ??
+                  routeRes?.plan.alternatives[0] ??
+                  null
+                }
+                navCues={routeRes?.nav_cues ?? null}
+              />
+            </>
+          )}
+
+          {rightTab === "calibration" && (
+            <>
+              <CalibrationAndBaselinesPanel
+                originNode={originNode}
+                destNode={destNode}
+                departureEpoch={constraints.departure_epoch}
+                selectedRoute={
+                  routeRes?.plan.alternatives.find((a) => a.route_id === selectedRouteId) ??
+                  routeRes?.plan.alternatives[0] ??
+                  null
+                }
+              />
+              <StormAndTidalPanel
+                departureEpoch={constraints.departure_epoch}
+                onOverlaysUpdated={() => void executeRouteQuery()}
+              />
+            </>
+          )}
+
+          {rightTab === "tariffs" && (
+            <TariffAndFerryPanel
+              departureEpoch={constraints.departure_epoch}
+              vehicle={constraints.vehicle}
+            />
+          )}
+
+          {rightTab === "audit" && (
+            <>
+              <PolicyAuditAndPrivacyPanel />
+              <TileAndCacheInspector
+                region={region}
+                health={health}
+                overlayRevision={routeRes?.overlay_revision ?? null}
+                offlineMode={offlineMode}
+              />
+            </>
+          )}
         </aside>
       </div>
     </div>
