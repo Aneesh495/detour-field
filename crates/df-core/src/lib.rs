@@ -4,6 +4,8 @@ pub mod digest;
 pub mod energy;
 pub mod error;
 pub mod geo;
+pub mod hashing_manifest;
+pub mod polyline_ops;
 pub mod telemetry;
 pub mod time;
 pub mod units;
@@ -19,6 +21,11 @@ pub use error::{DfError, DfResult, ErrorCode, TypedErrorPayload};
 pub use geo::{
     BoundingBox, CoordFrame, LatLon, LocalEnu, SnapResult, TangentProjector, signed_turn_angle_deg,
     snap_to_polyline,
+};
+pub use hashing_manifest::{DirectoryManifest, ManifestDriftReport, ManifestFileEntry};
+pub use polyline_ops::{
+    clip_segment_to_bbox, interpolate_polyline_at_fraction, polyline_length_m,
+    simplify_polyline_rdp,
 };
 pub use telemetry::{LatencyTracker, ResourceQuotaSnapshot};
 pub use time::{DepartureSchedule, EpochSec, LocalClock, TimeWindow, TimeZoneRule, WaitingPolicy};
@@ -126,5 +133,18 @@ mod tests {
         );
         assert!(uphill.total_wh.0 > downhill.total_wh.0);
         assert!(downhill.regen_recovered_wh > 0.0);
+    }
+
+    #[test]
+    fn polyline_ops_and_manifest_work() {
+        let p0 = LatLon::new(47.60, -122.33).unwrap();
+        let p1 = LatLon::new(47.605, -122.325).unwrap();
+        let p2 = LatLon::new(47.61, -122.32).unwrap();
+        let proj = TangentProjector::new(p0);
+        let simp = simplify_polyline_rdp(&proj, &[p0, p1, p2], 200.0);
+        assert_eq!(simp.len(), 2);
+        assert!(interpolate_polyline_at_fraction(&[p0, p2], 0.5).is_some());
+        let bbox = BoundingBox::new(47.59, -122.34, 47.62, -122.31).unwrap();
+        assert!(clip_segment_to_bbox(p0, p2, bbox).is_some());
     }
 }
