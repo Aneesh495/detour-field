@@ -1,9 +1,11 @@
 pub mod audit;
 pub mod compliance;
+pub mod deadline_audit;
 pub mod enforcement_filter;
 pub mod feed_trust;
 pub mod lawful_feed;
 pub mod privacy;
+pub mod rate_limiter;
 pub mod retention;
 
 pub use audit::{PolicyAuditEntry, PolicyAuditLog, PolicyVerdict};
@@ -11,6 +13,7 @@ pub use compliance::{
     ComplianceVerdict, CorridorComplianceRule, audit_corridor_compliance,
     enforce_corridor_compliance,
 };
+pub use deadline_audit::{DeadlineAuditLedger, DeadlineUpdateRecord};
 pub use enforcement_filter::{
     OverlaySanityCheck, reject_arbitrary_enforcement_json, validate_public_incident_text,
 };
@@ -19,6 +22,7 @@ pub use lawful_feed::{FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, Pe
 pub use privacy::{
     GpsPrivacyRingBuffer, LocalTimelineEntry, LocalTimelineStore, MinimizedGpsSample,
 };
+pub use rate_limiter::FeedRateLimiter;
 pub use retention::{PrivacyComplianceSnapshot, scrub_and_verify_no_pii};
 
 #[cfg(test)]
@@ -159,5 +163,23 @@ mod tests {
         let mut truck = df_core::VehicleProfile::freight_box_truck();
         truck.carries_hazmat = true;
         assert!(enforce_corridor_compliance(&truck, &tunnel_rule).is_err());
+
+        let mut limiter = FeedRateLimiter::new(2.0, 0.1);
+        assert!(limiter.check_and_consume("wsdot", 1000).is_ok());
+        assert!(limiter.check_and_consume("wsdot", 1000).is_ok());
+        assert!(limiter.check_and_consume("wsdot", 1000).is_err());
+
+        let mut ledger = DeadlineAuditLedger::default();
+        ledger
+            .record_update(
+                "trip-9",
+                1000,
+                None,
+                Some(2200),
+                "traveler",
+                "Added 20-min arrival target",
+            )
+            .unwrap();
+        assert_eq!(ledger.records_for_trip("trip-9").len(), 1);
     }
 }
