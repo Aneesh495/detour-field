@@ -1,7 +1,10 @@
 pub mod access;
+pub mod bridge_profiles;
 pub mod clip;
 pub mod compiler;
 pub mod elevation;
+pub mod ferry_gtfs;
+pub mod graph_diagnostics;
 pub mod osm_xml;
 pub mod raw;
 pub mod restrictions;
@@ -14,9 +17,12 @@ pub use access::{
     ConditionalAccessRule, EdgeAccessPolicy, RoadClass, SurfaceKind, parse_conditional_rule,
     parse_maxspeed_mps, parse_time_window,
 };
+pub use bridge_profiles::{StructureOperationalProfile, seattle_bridge_and_tunnel_catalog};
 pub use clip::SpatialClip;
 pub use compiler::{RoadEdge, RoadGraph, RoadNode, TidalDirectionRule, TurnArc};
 pub use elevation::{compute_clamped_grade_percent, fallback_elevation_m};
+pub use ferry_gtfs::{FerrySailingRecord, default_puget_sound_ferries};
+pub use graph_diagnostics::{GraphDiagnosticsReport, diagnose_road_graph};
 pub use osm_xml::parse_osm_xml;
 pub use raw::{OsmRawNode, OsmRawRelation, OsmRawWay, OsmRelationMember, ParsedOsmBundle};
 pub use restrictions::{TurnRestrictionKind, TurnRestrictionRule};
@@ -115,5 +121,12 @@ mod tests {
         );
         assert_eq!(lanes.lane_count, 3);
         assert!(lanes.weave_penalty_sec(45.0, false) >= 2.0);
+
+        let ferries = default_puget_sound_ferries().unwrap();
+        assert_eq!(ferries.len(), 2);
+        let bridges = seattle_bridge_and_tunnel_catalog();
+        assert_eq!(bridges.len(), 4);
+        let diag = diagnose_road_graph(&graph);
+        assert!(diag.scc_count >= 1);
     }
 }
