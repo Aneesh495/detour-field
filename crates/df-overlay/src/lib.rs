@@ -1,17 +1,23 @@
 pub mod corridor_matcher;
 pub mod events;
+pub mod feed_aggregator;
 pub mod normalize;
 pub mod open511;
 pub mod revision;
+pub mod snapshot_diff;
 pub mod tidal_control;
 pub mod weather_hazard;
 pub mod wzdx;
 
 pub use corridor_matcher::match_corridor_polyline;
 pub use events::{OverlayKind, RawOverlayInput, SnappedOverlay, TrafficEffect};
+pub use feed_aggregator::{MultiFeedAggregator, MultiFeedIngestionSummary};
 pub use normalize::{normalize_and_snap_overlay, normalize_external_point};
 pub use open511::parse_open511_json;
 pub use revision::OverlayRevision;
+pub use snapshot_diff::{
+    OverlayChangeKind, OverlayDiffItem, OverlayRevisionDiff, diff_overlay_revisions,
+};
 pub use tidal_control::TidalControlBulletin;
 pub use weather_hazard::{WeatherHazardType, WeatherRoadAdvisory};
 pub use wzdx::parse_wzdx_v42_geojson;
@@ -141,5 +147,24 @@ mod tests {
         };
         let wx_raw = wx.to_raw_overlay().unwrap();
         assert!(wx_raw.effect.is_closed);
+
+        let mut agg = MultiFeedAggregator::default();
+        let mut audit = PolicyAuditLog::new();
+        let (rev_a, sum_a) = agg
+            .compile_unified_revision(
+                &graph,
+                &[],
+                &[("seattle-511", "Seattle DOT", o511)],
+                &[],
+                1_768_487_400,
+                &mut audit,
+            )
+            .unwrap();
+        assert_eq!(sum_a.open511_events, 1);
+        let (rev_b, _) = agg
+            .compile_unified_revision(&graph, &[], &[], &[wx_raw], 1_768_487_400, &mut audit)
+            .unwrap();
+        let diff = diff_overlay_revisions(&rev_a, &rev_b);
+        assert!(!diff.changes.is_empty());
     }
 }
