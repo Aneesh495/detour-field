@@ -1,18 +1,22 @@
 pub mod baseline;
+pub mod bootstrap_ci;
 pub mod calibration;
 pub mod copula;
 pub mod correlation;
 pub mod ensemble;
 pub mod metrics;
+pub mod regime_markov;
 pub mod sensitivity;
 pub mod spillback;
 
 pub use baseline::point_estimate_edge_sec;
+pub use bootstrap_ci::{BootstrapInterval, bootstrap_mean_ci, bootstrap_paired_diff_ci};
 pub use calibration::{CalibrationSummary, crps_empirical, evaluate_calibration};
 pub use copula::{PairwiseCorrelationStats, measure_pairwise_correlation, sample_student_t_copula};
 pub use correlation::{cholesky_lower, normal_from_uniform, spatial_correlation_matrix};
 pub use ensemble::ScenarioEnsemble;
 pub use metrics::{ArrivalDistribution, pinball_loss};
+pub use regime_markov::{RegimeMarkovChain, TrafficRegime};
 pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
 pub use spillback::compute_upstream_spillback;
 
@@ -77,5 +81,12 @@ mod tests {
         let attrib = attribute_route_variance(&graph, &ens, &[0, 1]);
         assert_eq!(attrib.len(), 2);
         let _spill = compute_upstream_spillback(&graph, &rev, 2);
+
+        let chain = RegimeMarkovChain::peak_corridor_default();
+        let path = chain.simulate_path(TrafficRegime::FreeFlow, 12, 7);
+        assert_eq!(path.len(), 12);
+
+        let ci = bootstrap_mean_ci(&samples_0, 200, 13);
+        assert!(ci.ci_low_95 <= ci.point_estimate && ci.point_estimate <= ci.ci_high_95);
     }
 }
