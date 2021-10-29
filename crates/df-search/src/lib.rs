@@ -1,6 +1,9 @@
 pub mod alt_landmarks;
 pub mod cache;
+pub mod elasticity;
+pub mod ev_charging_policy;
 pub mod explain;
+pub mod isochrone;
 pub mod maneuvers;
 pub mod oracle;
 pub mod pareto;
@@ -10,10 +13,13 @@ pub mod waypoints;
 
 pub use alt_landmarks::AltLandmarkTable;
 pub use cache::{RevisionRouteCache, RouteCacheKey};
+pub use elasticity::{ElasticityPoint, ElasticitySweepReport, compute_toll_elasticity_curve};
+pub use ev_charging_policy::{EnergyReserveAudit, audit_route_energy_reserve};
 pub use explain::{
     HysteresisController, OffRouteRecoveryStatus, RerouteDecision, attach_route_explanations,
     detect_off_route, is_route_still_legal,
 };
+pub use isochrone::{IsochroneResult, ReachableEdgeContour, compute_time_dependent_isochrone};
 pub use maneuvers::{
     EnrichedManeuver, RouteDiffSummary, compare_route_alternatives, synthesize_enriched_maneuvers,
 };
@@ -182,5 +188,41 @@ mod tests {
             );
             assert!(!diff.narrative.is_empty());
         }
+
+        let iso = compute_time_dependent_isochrone(
+            &graph,
+            &rev_clear,
+            &ens_clear,
+            0,
+            1200.0,
+            300.0,
+            &constraints,
+            &cfg,
+        )
+        .unwrap();
+        assert!(!iso.reachable_edges.is_empty());
+
+        let elast = compute_toll_elasticity_curve(
+            &graph,
+            &rev_clear,
+            &ens_clear,
+            0,
+            3,
+            &constraints,
+            &[0.0, 0.5, 1.5],
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(elast.points.len(), 3);
+
+        let reserve = audit_route_energy_reserve(
+            &graph,
+            &plan_clear.alternatives[0],
+            &constraints.vehicle,
+            60.0,
+            10.0,
+            df_core::AmbientConditions::default(),
+        );
+        assert!(reserve.reserve_margin_ok);
     }
 }
