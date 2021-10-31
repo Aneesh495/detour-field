@@ -1,5 +1,7 @@
 pub mod adversarial;
 pub mod calibration_runner;
+pub mod incident_injector;
+pub mod multi_day_eval;
 pub mod real_metro;
 pub mod regional_pack;
 pub mod replay;
@@ -9,6 +11,10 @@ pub mod weather_storm;
 pub use adversarial::{BoundaryAlternationDemo, run_boundary_alternation_demo};
 pub use calibration_runner::{
     ComparativeAnalysisReport, PolicyComparisonRow, run_comparative_analysis,
+};
+pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
+pub use multi_day_eval::{
+    MultiDaySlotResult, MultiDaySweepReport, run_multi_day_longitudinal_eval,
 };
 pub use real_metro::{RealMetroCompileSummary, compile_real_seattle_metro};
 pub use regional_pack::{
@@ -107,5 +113,20 @@ mod tests {
             assert!(sum.edge_count > 1000);
             assert!(sum.turn_arc_count > 1000);
         }
+
+        let sweep =
+            run_multi_day_longitudinal_eval(&pack, origin, dest, 1_768_491_000, 3, &cfg).unwrap();
+        assert_eq!(sweep.slots.len(), 6);
+        let faults = run_fault_injection_suite(
+            &pack.graph,
+            origin,
+            dest,
+            LatLon::new(47.6410, -122.2560).unwrap(),
+            &cfg,
+        )
+        .unwrap();
+        assert!(faults.delayed_alert_hidden_before_known_at);
+        assert!(faults.delayed_alert_visible_after_known_at);
+        assert!(faults.anti_churn_held_on_minor_gain);
     }
 }
