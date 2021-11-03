@@ -2,6 +2,7 @@ pub mod gates;
 pub mod invariants;
 pub mod neg_controls;
 pub mod release_bundle;
+pub mod report_export;
 pub mod stress_bench;
 pub mod verifier;
 
@@ -15,6 +16,7 @@ pub use neg_controls::{
     NegativeControlCase, NegativeControlSuiteReport, run_semantic_negative_controls,
 };
 pub use release_bundle::write_release_evidence;
+pub use report_export::export_comparative_tables;
 pub use stress_bench::{StressRecoveryReport, run_stress_and_recovery_checks};
 pub use verifier::{
     VerificationCheck, VerificationReport, require_verified, verify_acceptance_bundle,
