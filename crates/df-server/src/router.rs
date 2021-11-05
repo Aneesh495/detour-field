@@ -12,6 +12,9 @@ use crate::handlers::{
     get_alternation_demo, get_health, get_region, get_tile, post_gps_ping, post_ingest_feed,
     post_offroute, post_privacy_purge, post_replay, post_route, post_whatif_sweep,
 };
+use crate::isochrone_handler::{
+    get_graph_diagnostics, post_elasticity, post_energy_reserve, post_isochrone, post_multiday_eval,
+};
 use crate::state::AppState;
 use crate::tariff_handler::post_tariff_calculate;
 use crate::waypoints_handler::{post_sensitivity, post_waypoints};
@@ -24,6 +27,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/route", post(post_route))
         .route("/api/v1/waypoints", post(post_waypoints))
         .route("/api/v1/sensitivity", post(post_sensitivity))
+        .route("/api/v1/isochrone", post(post_isochrone))
+        .route("/api/v1/elasticity", post(post_elasticity))
+        .route("/api/v1/graph/diagnostics", get(get_graph_diagnostics))
+        .route("/api/v1/energy/reserve", post(post_energy_reserve))
+        .route("/api/v1/multiday", post(post_multiday_eval))
         .route("/api/v1/whatif", post(post_whatif_sweep))
         .route("/api/v1/calibration", post(post_calibration))
         .route("/api/v1/storms/simulate", post(post_storm_sim))

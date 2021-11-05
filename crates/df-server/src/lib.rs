@@ -1,6 +1,7 @@
 pub mod audit_handler;
 pub mod calibration_handler;
 pub mod handlers;
+pub mod isochrone_handler;
 pub mod router;
 pub mod state;
 pub mod tariff_handler;
