@@ -4,10 +4,16 @@ import type {
   CausalReplayReport,
   ComparativeAnalysisReport,
   EdgeVarianceContribution,
+  ElasticitySweepReport,
+  EnergyReserveAudit,
+  GraphDiagnosticsReport,
   HealthResponse,
+  IsochroneResult,
+  MultiDaySweepReport,
   MultiStopResponse,
   RegionSummary,
   RouteQueryResponse,
+  StructureOperationalProfile,
   TariffCalcResponse,
   TravelConstraints,
   VehicleProfile,
@@ -188,6 +194,62 @@ export function calculateTariff(payload: {
   vehicle: VehicleProfile;
 }): Promise<TariffCalcResponse> {
   return requestJson("/api/v1/tariffs/calculate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function queryIsochrone(payload: {
+  origin_node: number;
+  max_budget_sec: number;
+  band_step_sec: number;
+  constraints: TravelConstraints;
+}): Promise<IsochroneResult> {
+  return requestJson("/api/v1/isochrone", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function queryElasticity(payload: {
+  origin_node: number;
+  dest_node: number;
+  base_constraints: TravelConstraints;
+}): Promise<ElasticitySweepReport> {
+  return requestJson("/api/v1/elasticity", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchGraphDiagnostics(): Promise<{
+  diagnostics: GraphDiagnosticsReport;
+  structures: StructureOperationalProfile[];
+}> {
+  return requestJson("/api/v1/graph/diagnostics");
+}
+
+export function queryEnergyReserve(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+  starting_kwh: number;
+  min_reserve_kwh: number;
+  temperature_c: number;
+}): Promise<EnergyReserveAudit> {
+  return requestJson("/api/v1/energy/reserve", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function queryMultiDayEval(payload: {
+  origin_node: number;
+  dest_node: number;
+  start_epoch: number;
+  days: number;
+}): Promise<MultiDaySweepReport> {
+  return requestJson("/api/v1/multiday", {
     method: "POST",
     body: JSON.stringify(payload),
   });

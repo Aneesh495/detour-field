@@ -1,4 +1,5 @@
 import type {
+  IsochroneResult,
   LatLon,
   RegionSummary,
   RouteAlternative,
@@ -218,6 +219,33 @@ export function renderIncidentsAndLandmarksLayer(
     ctx.fill();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+export function renderIsochroneLayer(
+  ctx: CanvasRenderingContext2D,
+  vp: ViewportTransform,
+  isochrone: IsochroneResult | null
+): void {
+  if (!isochrone) return;
+  const bandPalette = [
+    "rgba(16, 185, 129, 0.72)",
+    "rgba(56, 189, 248, 0.68)",
+    "rgba(245, 158, 11, 0.65)",
+    "rgba(244, 63, 94, 0.62)",
+  ];
+  for (const contour of isochrone.reachable_edges) {
+    if (contour.geometry.length < 2) continue;
+    ctx.beginPath();
+    contour.geometry.forEach((pt, idx) => {
+      const [x, y] = projectToCanvas(pt, vp);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = bandPalette[Math.min(bandPalette.length - 1, contour.band_index)];
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
     ctx.stroke();
   }
 }

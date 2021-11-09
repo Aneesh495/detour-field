@@ -12,10 +12,14 @@ import {
   runReplay,
   vehiclePreset,
 } from "./api";
+import { BridgeClearancePanel } from "./components/BridgeClearancePanel";
 import { CalibrationAndBaselinesPanel } from "./components/CalibrationAndBaselinesPanel";
 import { ControlsAndPolicyPanel } from "./components/ControlsAndPolicyPanel";
 import { DepartureWhatIfPanel } from "./components/DepartureWhatIfPanel";
+import { ElasticityCurvePanel } from "./components/ElasticityCurvePanel";
 import { ElevationAndEnergyPanel } from "./components/ElevationAndEnergyPanel";
+import { GraphDiagnosticsPanel } from "./components/GraphDiagnosticsPanel";
+import { IsochroneOverlayPanel } from "./components/IsochroneOverlayPanel";
 import { ManeuverSheet } from "./components/ManeuverSheet";
 import { MapCanvas } from "./components/MapCanvas";
 import { PolicyAuditAndPrivacyPanel } from "./components/PolicyAuditAndPrivacyPanel";
@@ -29,6 +33,7 @@ import type {
   BoundaryAlternationDemo,
   CausalReplayReport,
   HealthResponse,
+  IsochroneResult,
   LatLon,
   RegionSummary,
   RouteQueryResponse,
@@ -46,7 +51,8 @@ export const App: React.FC = () => {
   const [originNode, setOriginNode] = useState<number>(0);
   const [destNode, setDestNode] = useState<number>(6);
   const [waypointNodes, setWaypointNodes] = useState<number[]>([]);
-  const [rightTab, setRightTab] = useState<"routes" | "waypoints" | "calibration" | "tariffs" | "audit">("routes");
+  const [isochrone, setIsochrone] = useState<IsochroneResult | null>(null);
+  const [rightTab, setRightTab] = useState<"routes" | "waypoints" | "calibration" | "tariffs" | "audit" | "network">("routes");
   const [vehicleKey, setVehicleKey] = useState<"ev" | "wheelchair" | "truck">("ev");
   const [constraints, setConstraints] = useState<TravelConstraints>(() => ({
     departure_epoch: INITIAL_DEP_EPOCH,
@@ -303,6 +309,7 @@ export const App: React.FC = () => {
             originNode={originNode}
             destNode={destNode}
             waypointNodes={waypointNodes}
+            isochrone={isochrone}
             replayPos={replayPos}
             navCues={routeRes?.nav_cues ?? null}
             offlineMode={offlineMode}
@@ -332,6 +339,7 @@ export const App: React.FC = () => {
                 ["waypoints", "Waypoints"],
                 ["calibration", "Baselines"],
                 ["tariffs", "Tariffs"],
+                ["network", "Isochrone"],
                 ["audit", "Audit & Tiles"],
               ] as const
             ).map(([key, label]) => (
@@ -400,6 +408,11 @@ export const App: React.FC = () => {
                   null
                 }
               />
+              <ElasticityCurvePanel
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+              />
               <StormAndTidalPanel
                 departureEpoch={constraints.departure_epoch}
                 onOverlaysUpdated={() => void executeRouteQuery()}
@@ -408,10 +421,28 @@ export const App: React.FC = () => {
           )}
 
           {rightTab === "tariffs" && (
-            <TariffAndFerryPanel
-              departureEpoch={constraints.departure_epoch}
-              vehicle={constraints.vehicle}
-            />
+            <>
+              <TariffAndFerryPanel
+                departureEpoch={constraints.departure_epoch}
+                vehicle={constraints.vehicle}
+              />
+              <BridgeClearancePanel
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+              />
+            </>
+          )}
+
+          {rightTab === "network" && (
+            <>
+              <IsochroneOverlayPanel
+                originNode={originNode}
+                constraints={constraints}
+                onIsochroneComputed={setIsochrone}
+              />
+              <GraphDiagnosticsPanel />
+            </>
           )}
 
           {rightTab === "audit" && (

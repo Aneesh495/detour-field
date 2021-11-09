@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import type {
+  IsochroneResult,
   LatLon,
   NavCueBundle,
   RegionSummary,
@@ -10,6 +11,7 @@ import { unprojectFromCanvas, type ViewportTransform } from "../utils/geoMath";
 import {
   renderCartographicBase,
   renderIncidentsAndLandmarksLayer,
+  renderIsochroneLayer,
   renderRoadNetworkLayer,
   renderRouteAlternativesLayer,
 } from "../utils/mapLayers";
@@ -22,6 +24,7 @@ interface MapCanvasProps {
   originNode: number;
   destNode: number;
   waypointNodes?: number[];
+  isochrone?: IsochroneResult | null;
   replayPos: LatLon | null;
   navCues: NavCueBundle | null;
   offlineMode: boolean;
@@ -37,6 +40,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   originNode,
   destNode,
   waypointNodes = [],
+  isochrone = null,
   replayPos,
   navCues,
   offlineMode,
@@ -74,6 +78,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
 
     renderCartographicBase(ctx, vp, offlineMode);
     renderRoadNetworkLayer(ctx, vp, region, overlayByEdge, zoom >= 1.15);
+    renderIsochroneLayer(ctx, vp, isochrone);
     renderRouteAlternativesLayer(ctx, vp, alternatives, selectedRouteId);
     renderIncidentsAndLandmarksLayer(
       ctx,
@@ -93,6 +98,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     originNode,
     destNode,
     waypointNodes,
+    isochrone,
     replayPos,
     pan,
     zoom,

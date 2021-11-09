@@ -403,3 +403,95 @@ export interface TariffCalcResponse {
   reconciliation_passed: boolean;
   written_cases: TariffReconciliationCase[];
 }
+
+export interface ReachableEdgeContour {
+  edge_id: number;
+  edge_name: string;
+  p50_arrival_sec: number;
+  p90_arrival_sec: number;
+  toll_cents_to_reach: number;
+  band_index: number;
+  geometry: LatLon[];
+}
+
+export interface IsochroneResult {
+  origin_node: number;
+  max_budget_sec: number;
+  band_step_sec: number;
+  reachable_edges: ReachableEdgeContour[];
+}
+
+export interface ElasticityPoint {
+  toll_weight: number;
+  chosen_route_id: string;
+  primary_corridor: string;
+  p50_sec: number;
+  p90_sec: number;
+  toll_cents: number;
+  energy_wh: number;
+  missed_arrival_prob: number;
+}
+
+export interface ElasticitySweepReport {
+  origin_node: number;
+  dest_node: number;
+  points: ElasticityPoint[];
+  inflection_toll_weight: number | null;
+}
+
+export interface GraphDiagnosticsReport {
+  node_count: number;
+  edge_count: number;
+  turn_arc_count: number;
+  scc_count: number;
+  largest_scc_nodes: number;
+  dead_end_nodes: number;
+  isolated_nodes: number;
+  conditional_turn_arcs: number;
+  tolled_edges: number;
+  ferry_edges: number;
+  reversible_edges: number;
+}
+
+export interface StructureOperationalProfile {
+  structure_id: string;
+  display_name: string;
+  is_floating_bridge: boolean;
+  is_tunnel: boolean;
+  vertical_clearance_m: number;
+  max_gross_weight_tons: number;
+  wind_closure_threshold_mph: number | null;
+  hazmat_permitted: boolean;
+  tolled_facility_id: string | null;
+}
+
+export interface EnergyReserveAudit {
+  route_id: string;
+  drivetrain: string;
+  net_energy_kwh: number;
+  total_regen_kwh: number;
+  total_hvac_kwh: number;
+  total_co2_kg: number;
+  starting_battery_kwh: number;
+  ending_battery_kwh: number;
+  reserve_margin_ok: boolean;
+}
+
+export interface MultiDaySlotResult {
+  day_label: string;
+  departure_epoch: number;
+  local_hhmm: string;
+  chosen_route_id: string;
+  corridor: string;
+  p50_sec: number;
+  p90_sec: number;
+  toll_cents: number;
+  missed_arrival_prob: number;
+}
+
+export interface MultiDaySweepReport {
+  slots: MultiDaySlotResult[];
+  distinct_routes_chosen: number;
+  mean_p90_sec: number;
+  mean_toll_cents: number;
+}
