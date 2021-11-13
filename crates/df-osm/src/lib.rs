@@ -9,8 +9,11 @@ pub mod osm_xml;
 pub mod raw;
 pub mod restrictions;
 pub mod school_zones;
+pub mod signal_timing;
 pub mod spatial_index;
+pub mod speed_profiles;
 pub mod tariffs;
+pub mod turn_geometry;
 pub mod turn_lanes;
 
 pub use access::{
@@ -29,10 +32,13 @@ pub use restrictions::{TurnRestrictionKind, TurnRestrictionRule};
 pub use school_zones::{
     is_school_zone_active, parse_multi_conditional_rules, parse_reversible_oneway_windows,
 };
+pub use signal_timing::{SignalPhasePlan, intersection_signal_delay};
 pub use spatial_index::SpatialEdgeGrid;
+pub use speed_profiles::{DiurnalSpeedProfile, class_diurnal_speed_factor};
 pub use tariffs::{
     FerryTariff, TariffReconciliationCase, TollBand, TollSchedule, reconcile_tariff_cases,
 };
+pub use turn_geometry::{TurnGeometryAudit, audit_turn_geometry};
 pub use turn_lanes::{LaneConnectivityProfile, LaneDirection};
 
 #[cfg(test)]
@@ -128,5 +134,18 @@ mod tests {
         assert_eq!(bridges.len(), 4);
         let diag = diagnose_road_graph(&graph);
         assert!(diag.scc_count >= 1);
+
+        let sig =
+            intersection_signal_delay(RoadClass::Primary, RoadClass::Primary, -90.0, true, true);
+        assert!(sig > 10.0);
+        let f_peak =
+            class_diurnal_speed_factor(RoadClass::Motorway, TimeZoneRule::UsPacific, 1_768_492_800);
+        assert!(f_peak < 0.85);
+        let geom_audit = audit_turn_geometry(
+            &graph.edges[0],
+            &graph.edges[0],
+            &VehicleProfile::freight_box_truck(),
+        );
+        assert_eq!(geom_audit.from_edge, 0);
     }
 }
