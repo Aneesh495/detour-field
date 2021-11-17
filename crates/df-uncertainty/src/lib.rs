@@ -1,21 +1,25 @@
 pub mod baseline;
 pub mod bootstrap_ci;
+pub mod brier_and_roc;
 pub mod calibration;
 pub mod copula;
 pub mod correlation;
 pub mod ensemble;
 pub mod metrics;
+pub mod moment_matching;
 pub mod regime_markov;
 pub mod sensitivity;
 pub mod spillback;
 
 pub use baseline::point_estimate_edge_sec;
 pub use bootstrap_ci::{BootstrapInterval, bootstrap_mean_ci, bootstrap_paired_diff_ci};
+pub use brier_and_roc::{BrierAndRocReport, evaluate_brier_and_roc};
 pub use calibration::{CalibrationSummary, crps_empirical, evaluate_calibration};
 pub use copula::{PairwiseCorrelationStats, measure_pairwise_correlation, sample_student_t_copula};
 pub use correlation::{cholesky_lower, normal_from_uniform, spatial_correlation_matrix};
 pub use ensemble::ScenarioEnsemble;
 pub use metrics::{ArrivalDistribution, pinball_loss};
+pub use moment_matching::{ShiftedLogNormalFit, sample_first_three_moments};
 pub use regime_markov::{RegimeMarkovChain, TrafficRegime};
 pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
 pub use spillback::compute_upstream_spillback;
@@ -88,5 +92,13 @@ mod tests {
 
         let ci = bootstrap_mean_ci(&samples_0, 200, 13);
         assert!(ci.ci_low_95 <= ci.point_estimate && ci.point_estimate <= ci.ci_high_95);
+
+        let (m, s, sk) = sample_first_three_moments(&samples_0);
+        let fit = ShiftedLogNormalFit::fit_moments(m, s, sk);
+        assert!(fit.quantile_for_z(1.2816) > m);
+
+        let brier =
+            evaluate_brier_and_roc(&[(0.1, false), (0.85, true), (0.2, false), (0.9, true)]);
+        assert!(brier.roc_auc > 0.8);
     }
 }
