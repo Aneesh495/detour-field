@@ -3,10 +3,12 @@ pub mod cache;
 pub mod elasticity;
 pub mod ev_charging_policy;
 pub mod explain;
+pub mod guidance_session;
 pub mod isochrone;
 pub mod maneuvers;
 pub mod oracle;
 pub mod pareto;
+pub mod route_clustering;
 pub mod router;
 pub mod state;
 pub mod waypoints;
@@ -19,12 +21,16 @@ pub use explain::{
     HysteresisController, OffRouteRecoveryStatus, RerouteDecision, attach_route_explanations,
     detect_off_route, is_route_still_legal,
 };
+pub use guidance_session::{GuidancePromptTier, GuidanceSession, GuidanceStepSnapshot};
 pub use isochrone::{IsochroneResult, ReachableEdgeContour, compute_time_dependent_isochrone};
 pub use maneuvers::{
     EnrichedManeuver, RouteDiffSummary, compare_route_alternatives, synthesize_enriched_maneuvers,
 };
 pub use oracle::{OracleComparison, run_exhaustive_oracle_check};
 pub use pareto::{RouteObjectivePoint, pareto_non_dominated, select_knee_point_index};
+pub use route_clustering::{
+    RouteSimilarityScore, compute_route_jaccard, select_diverse_corridor_set,
+};
 pub use router::{RoutePlanResult, search_routes};
 pub use state::{
     RouteAlternative, RouteIncidentNote, TollChargeItem, WaitingStop, compute_utility_score,
@@ -224,5 +230,20 @@ mod tests {
             df_core::AmbientConditions::default(),
         );
         assert!(reserve.reserve_margin_ok);
+
+        let diverse = select_diverse_corridor_set(&plan_clear.alternatives, 3, 0.85);
+        assert!(!diverse.is_empty());
+
+        let mut sess =
+            GuidanceSession::new("sess-1", plan_clear.alternatives[0].clone(), 120.0, 180);
+        let snap = sess.update_position(
+            &graph,
+            &rev_clear,
+            graph.nodes[0].pos,
+            15.0,
+            dep,
+            &constraints,
+        );
+        assert!(snap.current_route_still_legal);
     }
 }
