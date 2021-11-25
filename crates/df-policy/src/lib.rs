@@ -2,6 +2,7 @@ pub mod audit;
 pub mod compliance;
 pub mod deadline_audit;
 pub mod enforcement_filter;
+pub mod feed_signatures;
 pub mod feed_trust;
 pub mod lawful_feed;
 pub mod privacy;
@@ -17,6 +18,7 @@ pub use deadline_audit::{DeadlineAuditLedger, DeadlineUpdateRecord};
 pub use enforcement_filter::{
     OverlaySanityCheck, reject_arbitrary_enforcement_json, validate_public_incident_text,
 };
+pub use feed_signatures::CanonicalFeedEnvelope;
 pub use feed_trust::FeedMonotonicityTracker;
 pub use lawful_feed::{FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, PermittedLicense};
 pub use privacy::{
@@ -181,5 +183,9 @@ mod tests {
             )
             .unwrap();
         assert_eq!(ledger.records_for_trip("trip-9").len(), 1);
+
+        let env = CanonicalFeedEnvelope::seal("k1", "wsdot", 1000, b"wzdx-data").unwrap();
+        assert!(env.verify(b"wzdx-data", 1010, 60).is_ok());
+        assert!(env.verify(b"tampered", 1010, 60).is_err());
     }
 }
