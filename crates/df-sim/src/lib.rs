@@ -1,10 +1,13 @@
 pub mod adversarial;
 pub mod calibration_runner;
+pub mod corridor_scenarios;
 pub mod incident_injector;
 pub mod multi_day_eval;
 pub mod real_metro;
 pub mod regional_pack;
 pub mod replay;
+pub mod svg_snapshot;
+pub mod tile_mvt_encoder;
 pub mod tiles;
 pub mod weather_storm;
 
@@ -12,6 +15,7 @@ pub use adversarial::{BoundaryAlternationDemo, run_boundary_alternation_demo};
 pub use calibration_runner::{
     ComparativeAnalysisReport, PolicyComparisonRow, run_comparative_analysis,
 };
+pub use corridor_scenarios::{RegionalScenarioPreset, seattle_scenario_presets};
 pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
 pub use multi_day_eval::{
     MultiDaySlotResult, MultiDaySweepReport, run_multi_day_longitudinal_eval,
@@ -22,6 +26,8 @@ pub use regional_pack::{
     build_seattle_region_pack,
 };
 pub use replay::{CausalReplayReport, ReplayTick, run_causal_trip_replay};
+pub use svg_snapshot::render_route_map_svg;
+pub use tile_mvt_encoder::{EncodedCompactTile, encode_offline_tile_commands};
 pub use tiles::{
     NavCue, NavCueBundle, OfflineTilePyramid, OfflineTileRoad, OfflineVectorTile, build_nav_cues,
     latlon_to_tile,
@@ -128,5 +134,30 @@ mod tests {
         assert!(faults.delayed_alert_hidden_before_known_at);
         assert!(faults.delayed_alert_visible_after_known_at);
         assert!(faults.anti_churn_held_on_minor_gain);
+
+        let presets = seattle_scenario_presets();
+        assert_eq!(presets.len(), 6);
+        let svg = render_route_map_svg(
+            &pack.graph,
+            &df_overlay::OverlayRevision::compile(
+                &pack.graph,
+                &df_policy::FeedPolicyRegistry::default_public_registry(),
+                &pack.snapshot_overlays,
+                1_768_489_500,
+                df_core::CoordFrame::Wgs84,
+                250.0,
+                &mut audit,
+            )
+            .unwrap(),
+            &demo.after_plan.alternatives,
+            pack.clip.bbox,
+            800,
+            600,
+        );
+        assert!(svg.contains("<svg"));
+        if let Some(first_tile) = pack.offline_tiles.tiles.values().next() {
+            let encoded = encode_offline_tile_commands(first_tile, pack.clip.bbox, 4096);
+            assert!(!encoded.command_bytes.is_empty());
+        }
     }
 }
