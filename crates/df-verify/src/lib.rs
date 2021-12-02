@@ -1,3 +1,4 @@
+pub mod audit_bundle_checks;
 pub mod gates;
 pub mod invariants;
 pub mod neg_controls;
@@ -6,6 +7,9 @@ pub mod report_export;
 pub mod stress_bench;
 pub mod verifier;
 
+pub use audit_bundle_checks::{
+    RegionPackStructuralAudit, audit_region_pack_structure, verify_no_closed_edge_in_bundle,
+};
 pub use gates::{
     AcceptanceBundle, Gate01Report, Gate02Report, Gate03Report, Gate04Report, Gate05Report,
     Gate06Report, run_full_acceptance_campaign, run_gate_01, run_gate_02, run_gate_03, run_gate_04,
@@ -89,5 +93,9 @@ mod tests {
         assert!(stress.cache_eviction_bounded);
         assert!(stress.invalid_config_rejected);
         assert!(stress.within_storage_budget);
+
+        let structural = audit_region_pack_structure(&pack).unwrap();
+        assert!(structural.audit_passed);
+        assert!(verify_no_closed_edge_in_bundle(&bundle));
     }
 }
