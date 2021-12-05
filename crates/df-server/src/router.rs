@@ -15,6 +15,9 @@ use crate::handlers::{
 use crate::isochrone_handler::{
     get_graph_diagnostics, post_elasticity, post_energy_reserve, post_isochrone, post_multiday_eval,
 };
+use crate::session_handler::{
+    get_brier_diagnostics, get_presets, post_guidance_step, post_overlay_diff, post_svg_snapshot,
+};
 use crate::state::AppState;
 use crate::tariff_handler::post_tariff_calculate;
 use crate::waypoints_handler::{post_sensitivity, post_waypoints};
@@ -44,6 +47,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/tiles/{z}/{x}/{y}", get(get_tile))
         .route("/api/v1/privacy/gps", post(post_gps_ping))
         .route("/api/v1/privacy/purge", post(post_privacy_purge))
+        .route("/api/v1/presets", get(get_presets))
+        .route("/api/v1/guidance/step", post(post_guidance_step))
+        .route("/api/v1/map/snapshot.svg", post(post_svg_snapshot))
+        .route("/api/v1/overlays/diff", post(post_overlay_diff))
+        .route("/api/v1/diagnostics/brier", get(get_brier_diagnostics))
         .with_state(state.clone());
 
     let app = if let Some(ref dist_dir) = state.web_dist_dir

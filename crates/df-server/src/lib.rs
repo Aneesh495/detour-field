@@ -3,6 +3,7 @@ pub mod calibration_handler;
 pub mod handlers;
 pub mod isochrone_handler;
 pub mod router;
+pub mod session_handler;
 pub mod state;
 pub mod tariff_handler;
 pub mod waypoints_handler;
