@@ -6,6 +6,9 @@ pub mod error;
 pub mod geo;
 pub mod hashing_manifest;
 pub mod polyline_ops;
+pub mod scenario_algebra;
+pub mod schedule_parser;
+pub mod spatial_rtree;
 pub mod telemetry;
 pub mod time;
 pub mod units;
@@ -27,6 +30,13 @@ pub use polyline_ops::{
     clip_segment_to_bbox, interpolate_polyline_at_fraction, polyline_length_m,
     simplify_polyline_rdp,
 };
+pub use scenario_algebra::{
+    WeightedDistributionSummary, WeightedOutcome, convolve_independent_legs,
+    first_order_dominates_lower_cost, normalize_weighted_atoms, reduce_scenarios_kantorovich,
+    summarize_weighted_distribution, wasserstein_1_distance, weighted_cvar, weighted_quantile,
+};
+pub use schedule_parser::{CompiledOpeningHours, DayMask, OpeningHoursClause};
+pub use spatial_rtree::{PackedStrRTree, RTreeItem, point_to_bbox_distance_m};
 pub use telemetry::{LatencyTracker, ResourceQuotaSnapshot};
 pub use time::{DepartureSchedule, EpochSec, LocalClock, TimeWindow, TimeZoneRule, WaitingPolicy};
 pub use units::{Cents, GramsCo2, Meters, MetersPerSecond, Seconds, WattHours};
@@ -146,5 +156,42 @@ mod tests {
         assert!(interpolate_polyline_at_fraction(&[p0, p2], 0.5).is_some());
         let bbox = BoundingBox::new(47.59, -122.34, 47.62, -122.31).unwrap();
         assert!(clip_segment_to_bbox(p0, p2, bbox).is_some());
+
+        let rtree = PackedStrRTree::build(
+            vec![
+                RTreeItem::from_point(1, p0).unwrap(),
+                RTreeItem::from_point(2, p1).unwrap(),
+                RTreeItem::from_point(3, p2).unwrap(),
+            ],
+            4,
+        )
+        .unwrap();
+        assert_eq!(rtree.nearest_k(p1, 1)[0].0, 2);
+
+        let atoms = vec![
+            WeightedOutcome {
+                value: 600.0,
+                probability: 0.4,
+            },
+            WeightedOutcome {
+                value: 900.0,
+                probability: 0.4,
+            },
+            WeightedOutcome {
+                value: 1500.0,
+                probability: 0.2,
+            },
+        ];
+        let summary = summarize_weighted_distribution(&atoms).unwrap();
+        assert!(summary.cvar_90 >= summary.p90);
+        let reduced = reduce_scenarios_kantorovich(&atoms, 2).unwrap();
+        assert_eq!(reduced.len(), 2);
+
+        let oh = CompiledOpeningHours::parse("Mo-Fr 06:00-18:00; PH off").unwrap();
+        assert!(!oh.is_open_at(
+            1_767_290_400,
+            TimeZoneRule::UsPacific,
+            &RegionalCalendar::default()
+        ));
     }
 }
