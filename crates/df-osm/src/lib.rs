@@ -5,9 +5,11 @@ pub mod compiler;
 pub mod elevation;
 pub mod ferry_gtfs;
 pub mod graph_diagnostics;
+pub mod metro_pack_builder;
 pub mod osm_xml;
 pub mod raw;
 pub mod restrictions;
+pub mod route_relations;
 pub mod school_zones;
 pub mod signal_timing;
 pub mod spatial_index;
@@ -26,9 +28,18 @@ pub use compiler::{RoadEdge, RoadGraph, RoadNode, TidalDirectionRule, TurnArc};
 pub use elevation::{compute_clamped_grade_percent, fallback_elevation_m};
 pub use ferry_gtfs::{FerrySailingRecord, default_puget_sound_ferries};
 pub use graph_diagnostics::{GraphDiagnosticsReport, diagnose_road_graph};
+pub use metro_pack_builder::{
+    MetroLandmarkAnchor, MetroTopologySummary, aggregate_edge_metrics_by_class,
+    compute_strongly_connected_components, identify_corridor_chokepoints,
+    snap_landmarks_to_largest_scc, summarize_metro_topology, validate_graph_geometry_integrity,
+};
 pub use osm_xml::parse_osm_xml;
 pub use raw::{OsmRawNode, OsmRawRelation, OsmRawWay, OsmRelationMember, ParsedOsmBundle};
 pub use restrictions::{TurnRestrictionKind, TurnRestrictionRule};
+pub use route_relations::{
+    CardinalDirection, RouteNetworkKind, RouteRelationProfile, RouteShieldIndex,
+    build_route_shield_index,
+};
 pub use school_zones::{
     is_school_zone_active, parse_multi_conditional_rules, parse_reversible_oneway_windows,
 };
@@ -147,5 +158,9 @@ mod tests {
             &VehicleProfile::freight_box_truck(),
         );
         assert_eq!(geom_audit.from_edge, 0);
+
+        let topo = summarize_metro_topology(&graph);
+        assert_eq!(topo.total_nodes, graph.nodes.len());
+        assert!(validate_graph_geometry_integrity(&graph).is_ok());
     }
 }
