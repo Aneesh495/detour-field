@@ -1,6 +1,8 @@
 pub mod corridor_matcher;
 pub mod events;
 pub mod feed_aggregator;
+pub mod geojson_validator;
+pub mod incident_clustering;
 pub mod normalize;
 pub mod open511;
 pub mod revision;
@@ -12,6 +14,10 @@ pub mod wzdx;
 pub use corridor_matcher::match_corridor_polyline;
 pub use events::{OverlayKind, RawOverlayInput, SnappedOverlay, TrafficEffect};
 pub use feed_aggregator::{MultiFeedAggregator, MultiFeedIngestionSummary};
+pub use geojson_validator::{GeoJsonValidationReport, validate_geojson_feature_collection};
+pub use incident_clustering::{
+    IncidentClusterSummary, cluster_corroborating_incidents, temporal_overlap_iou,
+};
 pub use normalize::{normalize_and_snap_overlay, normalize_external_point};
 pub use open511::parse_open511_json;
 pub use revision::OverlayRevision;
@@ -166,5 +172,9 @@ mod tests {
             .unwrap();
         let diff = diff_overlay_revisions(&rev_a, &rev_b);
         assert!(!diff.changes.is_empty());
+
+        let clustered =
+            cluster_corroborating_incidents(&rev_b.active_overlays, 1_768_487_500, 0.2, 3600.0);
+        assert_eq!(clustered.len(), rev_b.active_overlays.len());
     }
 }
