@@ -4,7 +4,9 @@ pub mod brier_and_roc;
 pub mod calibration;
 pub mod copula;
 pub mod correlation;
+pub mod covariance_shrinkage;
 pub mod ensemble;
+pub mod extreme_value;
 pub mod metrics;
 pub mod moment_matching;
 pub mod regime_markov;
@@ -17,7 +19,12 @@ pub use brier_and_roc::{BrierAndRocReport, evaluate_brier_and_roc};
 pub use calibration::{CalibrationSummary, crps_empirical, evaluate_calibration};
 pub use copula::{PairwiseCorrelationStats, measure_pairwise_correlation, sample_student_t_copula};
 pub use correlation::{cholesky_lower, normal_from_uniform, spatial_correlation_matrix};
+pub use covariance_shrinkage::{
+    ShrunkCovarianceResult, covariance_to_correlation, ledoit_wolf_shrinkage,
+    sample_covariance_matrix,
+};
 pub use ensemble::ScenarioEnsemble;
+pub use extreme_value::{GeneralizedParetoFit, TailReturnProfile, analyze_extreme_delay_tail};
 pub use metrics::{ArrivalDistribution, pinball_loss};
 pub use moment_matching::{ShiftedLogNormalFit, sample_first_three_moments};
 pub use regime_markov::{RegimeMarkovChain, TrafficRegime};
@@ -100,5 +107,17 @@ mod tests {
         let brier =
             evaluate_brier_and_roc(&[(0.1, false), (0.85, true), (0.2, false), (0.9, true)]);
         assert!(brier.roc_auc > 0.8);
+
+        let gpd_samples: Vec<f64> = (0..40).map(|i| 400.0 + (i as f64) * 12.0).collect();
+        let tail = analyze_extreme_delay_tail(&gpd_samples).unwrap();
+        assert!(tail.expected_shortfall_p99 >= tail.return_p99);
+
+        let matrix_obs: Vec<Vec<f64>> = (0..16)
+            .map(|k| vec![samples_0[k], samples_1[k], samples_0[k] + 5.0])
+            .collect();
+        let shrunk = ledoit_wolf_shrinkage(&matrix_obs).unwrap();
+        assert_eq!(shrunk.covariance.len(), 3);
+        let corr = covariance_to_correlation(&shrunk.covariance).unwrap();
+        assert!((corr[0][0] - 1.0).abs() < 1e-6);
     }
 }
