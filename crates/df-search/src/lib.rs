@@ -1,3 +1,4 @@
+pub mod accessibility_audit;
 pub mod alt_landmarks;
 pub mod cache;
 pub mod elasticity;
@@ -8,11 +9,16 @@ pub mod isochrone;
 pub mod maneuvers;
 pub mod oracle;
 pub mod pareto;
+pub mod reroute_explain_rich;
 pub mod route_clustering;
 pub mod router;
 pub mod state;
+pub mod td_ch_query;
 pub mod waypoints;
 
+pub use accessibility_audit::{
+    AccessibilityFinding, RouteAccessibilityAudit, audit_route_accessibility,
+};
 pub use alt_landmarks::AltLandmarkTable;
 pub use cache::{RevisionRouteCache, RouteCacheKey};
 pub use elasticity::{ElasticityPoint, ElasticitySweepReport, compute_toll_elasticity_curve};
@@ -28,12 +34,16 @@ pub use maneuvers::{
 };
 pub use oracle::{OracleComparison, run_exhaustive_oracle_check};
 pub use pareto::{RouteObjectivePoint, pareto_non_dominated, select_knee_point_index};
+pub use reroute_explain_rich::{MultiFactorDetourBreakdown, attribute_detour_factors};
 pub use route_clustering::{
     RouteSimilarityScore, compute_route_jaccard, select_diverse_corridor_set,
 };
 pub use router::{RoutePlanResult, search_routes};
 pub use state::{
     RouteAlternative, RouteIncidentNote, TollChargeItem, WaitingStop, compute_utility_score,
+};
+pub use td_ch_query::{
+    DepartureProfileEnvelope, compute_departure_profile_envelope, td_bidirectional_lower_bound,
 };
 pub use waypoints::{MultiLegRoutePlan, search_multi_stop_route};
 
@@ -245,5 +255,31 @@ mod tests {
             &constraints,
         );
         assert!(snap.current_route_still_legal);
+
+        let a11y =
+            audit_route_accessibility(&graph, &plan_clear.alternatives[0], &constraints.vehicle);
+        assert!(a11y.compliant_for_vehicle);
+
+        let env = compute_departure_profile_envelope(
+            &graph,
+            &rev_clear,
+            0,
+            3,
+            &constraints,
+            dep,
+            dep + 1800,
+            900,
+        )
+        .unwrap();
+        assert_eq!(env.sample_epochs.len(), 3);
+
+        if plan_clear.alternatives.len() >= 2 {
+            let breakdown = attribute_detour_factors(
+                &plan_clear.alternatives[0],
+                &plan_clear.alternatives[1],
+                &constraints,
+            );
+            assert!(breakdown.utility_advantage >= 0.0);
+        }
     }
 }
