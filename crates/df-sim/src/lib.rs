@@ -1,17 +1,21 @@
 pub mod adversarial;
+pub mod benchmark_harness;
 pub mod calibration_runner;
 pub mod corridor_scenarios;
 pub mod incident_injector;
 pub mod multi_day_eval;
+pub mod network_resilience;
 pub mod real_metro;
 pub mod regional_pack;
 pub mod replay;
+pub mod replay_exporter;
 pub mod svg_snapshot;
 pub mod tile_mvt_encoder;
 pub mod tiles;
 pub mod weather_storm;
 
 pub use adversarial::{BoundaryAlternationDemo, run_boundary_alternation_demo};
+pub use benchmark_harness::{RoutingBenchmarkReport, run_routing_benchmark};
 pub use calibration_runner::{
     ComparativeAnalysisReport, PolicyComparisonRow, run_comparative_analysis,
 };
@@ -20,12 +24,19 @@ pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
 pub use multi_day_eval::{
     MultiDaySlotResult, MultiDaySweepReport, run_multi_day_longitudinal_eval,
 };
+pub use network_resilience::{
+    ContingencyScenarioRow, NetworkResilienceMatrix, evaluate_network_resilience_matrix,
+};
 pub use real_metro::{RealMetroCompileSummary, compile_real_seattle_metro};
 pub use regional_pack::{
     EMBEDDED_SEATTLE_CORRIDOR_OSM, EMBEDDED_SEATTLE_WZDX, RegionPack, RegionalLandmark,
     build_seattle_region_pack,
 };
 pub use replay::{CausalReplayReport, ReplayTick, run_causal_trip_replay};
+pub use replay_exporter::{
+    ExportSummaryMetadata, ReplayTimelineSummary, export_route_to_gpx_xml,
+    export_routes_to_geojson, summarize_causal_replay_timeline,
+};
 pub use svg_snapshot::render_route_map_svg;
 pub use tile_mvt_encoder::{EncodedCompactTile, encode_offline_tile_commands};
 pub use tiles::{
@@ -159,5 +170,17 @@ mod tests {
             let encoded = encode_offline_tile_commands(first_tile, pack.clip.bbox, 4096);
             assert!(!encoded.command_bytes.is_empty());
         }
+
+        let gj = export_routes_to_geojson(&demo.after_plan.alternatives, 50.0).unwrap();
+        assert!(gj.get("features").is_some());
+        let (gpx, meta) =
+            export_route_to_gpx_xml(&demo.after_plan.alternatives[0], 1_768_489_500, 50.0).unwrap();
+        assert!(gpx.contains("<gpx"));
+        assert!(meta.waypoint_count >= 2);
+        let bench = run_routing_benchmark(&pack, origin, dest, 1_768_488_900, 6, &cfg).unwrap();
+        assert!(bench.warm_cache_speedup > 1.0);
+        let matrix =
+            evaluate_network_resilience_matrix(&pack, origin, dest, 1_768_488_900, &cfg).unwrap();
+        assert!(matrix.all_single_failures_survivable);
     }
 }
