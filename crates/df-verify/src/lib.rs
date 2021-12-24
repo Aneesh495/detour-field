@@ -1,4 +1,6 @@
+pub mod adversarial_feed_suite;
 pub mod audit_bundle_checks;
+pub mod cross_validation;
 pub mod gates;
 pub mod invariants;
 pub mod neg_controls;
@@ -7,8 +9,14 @@ pub mod report_export;
 pub mod stress_bench;
 pub mod verifier;
 
+pub use adversarial_feed_suite::{
+    AdversarialFeedSuiteReport, AdversarialFeedVector, run_adversarial_feed_suite,
+};
 pub use audit_bundle_checks::{
     RegionPackStructuralAudit, audit_region_pack_structure, verify_no_closed_edge_in_bundle,
+};
+pub use cross_validation::{
+    TemporalCrossValidationReport, TemporalFoldMetrics, run_rolling_temporal_cv,
 };
 pub use gates::{
     AcceptanceBundle, Gate01Report, Gate02Report, Gate03Report, Gate04Report, Gate05Report,
@@ -97,5 +105,10 @@ mod tests {
         let structural = audit_region_pack_structure(&pack).unwrap();
         assert!(structural.audit_passed);
         assert!(verify_no_closed_edge_in_bundle(&bundle));
+
+        let cv = run_rolling_temporal_cv(&pack, 1_768_488_900, 3, 600, &cfg).unwrap();
+        assert!(cv.all_folds_causal);
+        let adv = run_adversarial_feed_suite(&pack, 1_768_488_900).unwrap();
+        assert!(adv.passed, "adversarial vectors failed: {:?}", adv.vectors);
     }
 }
