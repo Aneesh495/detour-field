@@ -15,6 +15,9 @@ use crate::handlers::{
 use crate::isochrone_handler::{
     get_graph_diagnostics, post_elasticity, post_energy_reserve, post_isochrone, post_multiday_eval,
 };
+use crate::resilience_handler::{
+    post_accessibility_audit, post_explain_factors, post_export_geojson, post_resilience_matrix,
+};
 use crate::session_handler::{
     get_brier_diagnostics, get_presets, post_guidance_step, post_overlay_diff, post_svg_snapshot,
 };
@@ -52,6 +55,13 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/map/snapshot.svg", post(post_svg_snapshot))
         .route("/api/v1/overlays/diff", post(post_overlay_diff))
         .route("/api/v1/diagnostics/brier", get(get_brier_diagnostics))
+        .route("/api/v1/resilience/matrix", post(post_resilience_matrix))
+        .route(
+            "/api/v1/accessibility/audit",
+            post(post_accessibility_audit),
+        )
+        .route("/api/v1/explain/factors", post(post_explain_factors))
+        .route("/api/v1/export/geojson", post(post_export_geojson))
         .with_state(state.clone());
 
     let app = if let Some(ref dist_dir) = state.web_dist_dir
