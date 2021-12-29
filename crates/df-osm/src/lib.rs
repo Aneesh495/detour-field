@@ -2,6 +2,7 @@ pub mod access;
 pub mod bridge_profiles;
 pub mod clip;
 pub mod compiler;
+pub mod corridor_metrics;
 pub mod elevation;
 pub mod ferry_gtfs;
 pub mod graph_diagnostics;
@@ -25,6 +26,9 @@ pub use access::{
 pub use bridge_profiles::{StructureOperationalProfile, seattle_bridge_and_tunnel_catalog};
 pub use clip::SpatialClip;
 pub use compiler::{RoadEdge, RoadGraph, RoadNode, TidalDirectionRule, TurnArc};
+pub use corridor_metrics::{
+    CorridorTelemetryMetrics, LevelOfServiceGrade, analyze_network_corridors,
+};
 pub use elevation::{compute_clamped_grade_percent, fallback_elevation_m};
 pub use ferry_gtfs::{FerrySailingRecord, default_puget_sound_ferries};
 pub use graph_diagnostics::{GraphDiagnosticsReport, diagnose_road_graph};
@@ -162,5 +166,6 @@ mod tests {
         let topo = summarize_metro_topology(&graph);
         assert_eq!(topo.total_nodes, graph.nodes.len());
         assert!(validate_graph_geometry_integrity(&graph).is_ok());
+        assert!(!analyze_network_corridors(&graph).is_empty());
     }
 }

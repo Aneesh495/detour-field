@@ -1,4 +1,5 @@
 pub mod corridor_matcher;
+pub mod detour_zone_matcher;
 pub mod events;
 pub mod feed_aggregator;
 pub mod geojson_validator;
@@ -12,6 +13,7 @@ pub mod weather_hazard;
 pub mod wzdx;
 
 pub use corridor_matcher::match_corridor_polyline;
+pub use detour_zone_matcher::{SpilloverArterialImpact, find_spillover_candidates};
 pub use events::{OverlayKind, RawOverlayInput, SnappedOverlay, TrafficEffect};
 pub use feed_aggregator::{MultiFeedAggregator, MultiFeedIngestionSummary};
 pub use geojson_validator::{GeoJsonValidationReport, validate_geojson_feature_collection};
@@ -176,5 +178,6 @@ mod tests {
         let clustered =
             cluster_corroborating_incidents(&rev_b.active_overlays, 1_768_487_500, 0.2, 3600.0);
         assert_eq!(clustered.len(), rev_b.active_overlays.len());
+        let _spillover = find_spillover_candidates(&graph, &rev_b.active_overlays, 2500.0);
     }
 }

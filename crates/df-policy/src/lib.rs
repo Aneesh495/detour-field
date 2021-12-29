@@ -6,6 +6,7 @@ pub mod feed_signatures;
 pub mod feed_trust;
 pub mod lawful_feed;
 pub mod privacy;
+pub mod provenance_graph;
 pub mod rate_limiter;
 pub mod retention;
 
@@ -23,6 +24,9 @@ pub use feed_trust::FeedMonotonicityTracker;
 pub use lawful_feed::{FeedPolicyRegistry, FeedSourceMetadata, LawfulFeedKind, PermittedLicense};
 pub use privacy::{
     GpsPrivacyRingBuffer, LocalTimelineEntry, LocalTimelineStore, MinimizedGpsSample,
+};
+pub use provenance_graph::{
+    LineageArtifactKind, LineageAuditReport, LineageNode, ProvenanceLineageDag,
 };
 pub use rate_limiter::FeedRateLimiter;
 pub use retention::{PrivacyComplianceSnapshot, scrub_and_verify_no_pii};
@@ -187,5 +191,26 @@ mod tests {
         let env = CanonicalFeedEnvelope::seal("k1", "wsdot", 1000, b"wzdx-data").unwrap();
         assert!(env.verify(b"wzdx-data", 1010, 60).is_ok());
         assert!(env.verify(b"tampered", 1010, 60).is_err());
+
+        let mut dag = ProvenanceLineageDag::new();
+        dag.add_node(LineageNode {
+            node_id: "clip-1".to_string(),
+            kind: LineageArtifactKind::SpatialClip,
+            revision_sha256: "a".repeat(64),
+            created_epoch: 1000,
+            parent_ids: vec![],
+            source_note: "Seattle Overpass".to_string(),
+        })
+        .unwrap();
+        dag.add_node(LineageNode {
+            node_id: "graph-1".to_string(),
+            kind: LineageArtifactKind::RoadGraph,
+            revision_sha256: "b".repeat(64),
+            created_epoch: 1010,
+            parent_ids: vec!["clip-1".to_string()],
+            source_note: "Compiled road graph".to_string(),
+        })
+        .unwrap();
+        assert!(dag.audit().unwrap().valid);
     }
 }

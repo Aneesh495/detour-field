@@ -4,6 +4,7 @@ pub mod digest;
 pub mod energy;
 pub mod error;
 pub mod geo;
+pub mod geohash;
 pub mod hashing_manifest;
 pub mod polyline_ops;
 pub mod scenario_algebra;
@@ -11,6 +12,7 @@ pub mod schedule_parser;
 pub mod spatial_rtree;
 pub mod telemetry;
 pub mod time;
+pub mod trajectory_stats;
 pub mod units;
 pub mod vehicle;
 
@@ -24,6 +26,9 @@ pub use error::{DfError, DfResult, ErrorCode, TypedErrorPayload};
 pub use geo::{
     BoundingBox, CoordFrame, LatLon, LocalEnu, SnapResult, TangentProjector, signed_turn_angle_deg,
     snap_to_polyline,
+};
+pub use geohash::{
+    GeohashCell, decode_geohash, encode_geohash, geohash_cover_bbox, geohash_neighbors_3x3,
 };
 pub use hashing_manifest::{DirectoryManifest, ManifestDriftReport, ManifestFileEntry};
 pub use polyline_ops::{
@@ -39,6 +44,10 @@ pub use schedule_parser::{CompiledOpeningHours, DayMask, OpeningHoursClause};
 pub use spatial_rtree::{PackedStrRTree, RTreeItem, point_to_bbox_distance_m};
 pub use telemetry::{LatencyTracker, ResourceQuotaSnapshot};
 pub use time::{DepartureSchedule, EpochSec, LocalClock, TimeWindow, TimeZoneRule, WaitingPolicy};
+pub use trajectory_stats::{
+    PolylineGeometryMetrics, analyze_polyline_geometry, directed_hausdorff_m,
+    discrete_frechet_distance_m, resample_polyline_uniform, symmetric_hausdorff_m,
+};
 pub use units::{Cents, GramsCo2, Meters, MetersPerSecond, Seconds, WattHours};
 pub use vehicle::{Drivetrain, TravelConstraints, VehicleClass, VehicleProfile};
 
@@ -193,5 +202,17 @@ mod tests {
             TimeZoneRule::UsPacific,
             &RegionalCalendar::default()
         ));
+
+        let gh = encode_geohash(p1, 7).unwrap();
+        let dec = decode_geohash(&gh).unwrap();
+        assert_eq!(dec.code, gh);
+        assert_eq!(geohash_neighbors_3x3(&gh).unwrap().len(), 9);
+        assert!(discrete_frechet_distance_m(&[p0, p1, p2], &[p0, p2]).unwrap() >= 0.0);
+        assert!(
+            analyze_polyline_geometry(&[p0, p1, p2])
+                .unwrap()
+                .total_length_m
+                > 100.0
+        );
     }
 }
