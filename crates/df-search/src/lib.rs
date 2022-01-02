@@ -1,6 +1,7 @@
 pub mod accessibility_audit;
 pub mod alt_landmarks;
 pub mod cache;
+pub mod detour_recovery_planner;
 pub mod elasticity;
 pub mod ev_charging_policy;
 pub mod explain;
@@ -14,6 +15,7 @@ pub mod route_clustering;
 pub mod router;
 pub mod state;
 pub mod td_ch_query;
+pub mod toll_cap_optimizer;
 pub mod waypoints;
 
 pub use accessibility_audit::{
@@ -21,6 +23,9 @@ pub use accessibility_audit::{
 };
 pub use alt_landmarks::AltLandmarkTable;
 pub use cache::{RevisionRouteCache, RouteCacheKey};
+pub use detour_recovery_planner::{
+    DiversionStagingPlan, RefugeStagingOption, plan_incident_diversion_staging,
+};
 pub use elasticity::{ElasticityPoint, ElasticitySweepReport, compute_toll_elasticity_curve};
 pub use ev_charging_policy::{EnergyReserveAudit, audit_route_energy_reserve};
 pub use explain::{
@@ -45,6 +50,7 @@ pub use state::{
 pub use td_ch_query::{
     DepartureProfileEnvelope, compute_departure_profile_envelope, td_bidirectional_lower_bound,
 };
+pub use toll_cap_optimizer::{BudgetCapFrontierPoint, solve_budget_constrained_corridors};
 pub use waypoints::{MultiLegRoutePlan, search_multi_stop_route};
 
 #[cfg(test)]
@@ -281,5 +287,31 @@ mod tests {
             );
             assert!(breakdown.utility_advantage >= 0.0);
         }
+
+        let frontier = solve_budget_constrained_corridors(
+            &graph,
+            &rev_clear,
+            &ens_clear,
+            0,
+            3,
+            &constraints,
+            &[0, 500, 1500],
+            &cfg,
+        )
+        .unwrap();
+        assert_eq!(frontier.len(), 3);
+
+        let staging = plan_incident_diversion_staging(
+            &graph,
+            &rev_clear,
+            &ens_clear,
+            graph.nodes[0].pos,
+            3,
+            &constraints,
+            &cfg,
+            3,
+        )
+        .unwrap();
+        assert!(staging.refuge_options_evaluated >= 1);
     }
 }

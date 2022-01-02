@@ -153,4 +153,12 @@ async fn live_http_server_routes_alternation_and_enforces_policy_rejections() {
     let (code, body) = send_http(&addr, "POST", "/api/v1/privacy/purge", None).await;
     assert_eq!(code, 200);
     assert!(body.contains("gps_ring_len_after"));
+
+    let (code, body) = send_http(&addr, "GET", "/api/v1/corridors/los", None).await;
+    assert_eq!(code, 200);
+    assert!(body.contains("corridor_name"));
+
+    let (code, body) = send_http(&addr, "GET", "/api/v1/diagnostics/benchmark", None).await;
+    assert_eq!(code, 200);
+    assert!(body.contains("warm_cache_speedup"));
 }

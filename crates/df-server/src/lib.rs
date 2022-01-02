@@ -2,6 +2,7 @@ pub mod audit_handler;
 pub mod calibration_handler;
 pub mod handlers;
 pub mod isochrone_handler;
+pub mod metrics_handler;
 pub mod resilience_handler;
 pub mod router;
 pub mod session_handler;

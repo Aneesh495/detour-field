@@ -156,6 +156,27 @@ enum Commands {
         #[arg(long, default_value = "evidence/invariants_report.json")]
         out: PathBuf,
     },
+    /// Runs N-1 crossing resilience matrix and corridor level-of-service analysis.
+    Resilience {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+        #[arg(long, default_value = "evidence/resilience_matrix.json")]
+        out: PathBuf,
+    },
+    /// Runs rolling out-of-sample temporal cross-validation and adversarial feed checks.
+    CrossValidate {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+        #[arg(long, default_value = "evidence/cv_report.json")]
+        out: PathBuf,
+    },
+    /// Runs routing latency & revision-cache speedup benchmark.
+    Benchmark {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+        #[arg(long, default_value = "evidence/benchmark.json")]
+        out: PathBuf,
+    },
 }
 
 fn load_or_build_pack(path: &std::path::Path) -> DfResult<RegionPack> {
@@ -438,6 +459,27 @@ async fn run(cli: Cli) -> DfResult<()> {
         } => {
             let pack = load_or_build_pack(&pack_path)?;
             commands::cmd_invariants(&pack, &config, &out)?;
+        }
+        Commands::Resilience {
+            pack: pack_path,
+            out,
+        } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            commands::cmd_resilience(&pack, &config, &out)?;
+        }
+        Commands::CrossValidate {
+            pack: pack_path,
+            out,
+        } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            commands::cmd_cross_validate(&pack, &config, &out)?;
+        }
+        Commands::Benchmark {
+            pack: pack_path,
+            out,
+        } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            commands::cmd_benchmark(&pack, &config, &out)?;
         }
     }
     Ok(())

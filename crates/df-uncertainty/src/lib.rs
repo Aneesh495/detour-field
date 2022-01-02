@@ -10,6 +10,7 @@ pub mod extreme_value;
 pub mod metrics;
 pub mod moment_matching;
 pub mod regime_markov;
+pub mod reliability_diagram;
 pub mod sensitivity;
 pub mod spillback;
 
@@ -28,6 +29,9 @@ pub use extreme_value::{GeneralizedParetoFit, TailReturnProfile, analyze_extreme
 pub use metrics::{ArrivalDistribution, pinball_loss};
 pub use moment_matching::{ShiftedLogNormalFit, sample_first_three_moments};
 pub use regime_markov::{RegimeMarkovChain, TrafficRegime};
+pub use reliability_diagram::{
+    EnsembleReliabilityReport, ReliabilityBin, evaluate_reliability_and_pit,
+};
 pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
 pub use spillback::compute_upstream_spillback;
 
@@ -119,5 +123,13 @@ mod tests {
         assert_eq!(shrunk.covariance.len(), 3);
         let corr = covariance_to_correlation(&shrunk.covariance).unwrap();
         assert!((corr[0][0] - 1.0).abs() < 1e-6);
+
+        let rel = evaluate_reliability_and_pit(
+            &[(0.1, false), (0.2, false), (0.8, true), (0.9, true)],
+            &[0.12, 0.38, 0.62, 0.88],
+            4,
+        )
+        .unwrap();
+        assert!(rel.ece_expected_calibration_error < 0.35);
     }
 }

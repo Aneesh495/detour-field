@@ -15,6 +15,9 @@ use crate::handlers::{
 use crate::isochrone_handler::{
     get_graph_diagnostics, post_elasticity, post_energy_reserve, post_isochrone, post_multiday_eval,
 };
+use crate::metrics_handler::{
+    get_corridor_los, get_routing_benchmark, post_recovery_staging, post_toll_budget_sweep,
+};
 use crate::resilience_handler::{
     post_accessibility_audit, post_explain_factors, post_export_geojson, post_resilience_matrix,
 };
@@ -62,6 +65,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/api/v1/explain/factors", post(post_explain_factors))
         .route("/api/v1/export/geojson", post(post_export_geojson))
+        .route("/api/v1/corridors/los", get(get_corridor_los))
+        .route("/api/v1/toll/budget-sweep", post(post_toll_budget_sweep))
+        .route("/api/v1/diagnostics/benchmark", get(get_routing_benchmark))
+        .route("/api/v1/recovery/staging", post(post_recovery_staging))
         .with_state(state.clone());
 
     let app = if let Some(ref dist_dir) = state.web_dist_dir
