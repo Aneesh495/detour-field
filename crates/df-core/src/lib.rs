@@ -7,6 +7,7 @@ pub mod geo;
 pub mod geohash;
 pub mod hashing_manifest;
 pub mod polyline_ops;
+pub mod quantile_sketch;
 pub mod scenario_algebra;
 pub mod schedule_parser;
 pub mod spatial_rtree;
@@ -15,6 +16,7 @@ pub mod time;
 pub mod trajectory_stats;
 pub mod units;
 pub mod vehicle;
+pub mod wkt_geometry;
 
 pub use calendar::{HolidayKind, RegionalCalendar, detect_us_holiday};
 pub use config::{CURRENT_CONFIG_VERSION, DegradedMode, EngineConfig};
@@ -35,6 +37,7 @@ pub use polyline_ops::{
     clip_segment_to_bbox, interpolate_polyline_at_fraction, polyline_length_m,
     simplify_polyline_rdp,
 };
+pub use quantile_sketch::DdSketch;
 pub use scenario_algebra::{
     WeightedDistributionSummary, WeightedOutcome, convolve_independent_legs,
     first_order_dominates_lower_cost, normalize_weighted_atoms, reduce_scenarios_kantorovich,
@@ -50,6 +53,7 @@ pub use trajectory_stats::{
 };
 pub use units::{Cents, GramsCo2, Meters, MetersPerSecond, Seconds, WattHours};
 pub use vehicle::{Drivetrain, TravelConstraints, VehicleClass, VehicleProfile};
+pub use wkt_geometry::WktGeometry;
 
 #[cfg(test)]
 mod tests {
@@ -214,5 +218,14 @@ mod tests {
                 .total_length_m
                 > 100.0
         );
+
+        let mut sk = DdSketch::new(0.02).unwrap();
+        for v in [10.0, 20.0, 40.0, 80.0, 160.0] {
+            sk.add(v).unwrap();
+        }
+        assert!(sk.quantile(0.50).unwrap() >= 35.0);
+
+        let wkt = WktGeometry::parse("LINESTRING(-122.33 47.60, -122.32 47.61)").unwrap();
+        assert!(wkt.to_wkt().starts_with("LINESTRING("));
     }
 }

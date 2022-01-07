@@ -10,6 +10,7 @@ pub mod metro_pack_builder;
 pub mod osm_xml;
 pub mod raw;
 pub mod restrictions;
+pub mod roundabout_physics;
 pub mod route_relations;
 pub mod school_zones;
 pub mod signal_timing;
@@ -40,6 +41,9 @@ pub use metro_pack_builder::{
 pub use osm_xml::parse_osm_xml;
 pub use raw::{OsmRawNode, OsmRawRelation, OsmRawWay, OsmRelationMember, ParsedOsmBundle};
 pub use restrictions::{TurnRestrictionKind, TurnRestrictionRule};
+pub use roundabout_physics::{
+    RoundaboutEntryDelay, estimate_corridor_merge_delays, evaluate_roundabout_entry_delay,
+};
 pub use route_relations::{
     CardinalDirection, RouteNetworkKind, RouteRelationProfile, RouteShieldIndex,
     build_route_shield_index,
@@ -167,5 +171,9 @@ mod tests {
         assert_eq!(topo.total_nodes, graph.nodes.len());
         assert!(validate_graph_geometry_integrity(&graph).is_ok());
         assert!(!analyze_network_corridors(&graph).is_empty());
+
+        let rdelay =
+            evaluate_roundabout_entry_delay(850.0, 320.0, &VehicleProfile::passenger_ev(), 1.5);
+        assert!(rdelay.expected_control_delay_sec > 1.0);
     }
 }

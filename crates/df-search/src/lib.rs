@@ -1,6 +1,7 @@
 pub mod accessibility_audit;
 pub mod alt_landmarks;
 pub mod cache;
+pub mod corridor_corridor_hash;
 pub mod detour_recovery_planner;
 pub mod elasticity;
 pub mod ev_charging_policy;
@@ -23,6 +24,9 @@ pub use accessibility_audit::{
 };
 pub use alt_landmarks::AltLandmarkTable;
 pub use cache::{RevisionRouteCache, RouteCacheKey};
+pub use corridor_corridor_hash::{
+    CorridorCrossingSignature, compute_corridor_signature, deduplicate_corridor_families,
+};
 pub use detour_recovery_planner::{
     DiversionStagingPlan, RefugeStagingOption, plan_incident_diversion_staging,
 };
@@ -313,5 +317,8 @@ mod tests {
         )
         .unwrap();
         assert!(staging.refuge_options_evaluated >= 1);
+
+        let sig = compute_corridor_signature(&graph, &plan_clear.alternatives[0].edge_ids);
+        assert!(!sig.signature_sha256.is_empty());
     }
 }

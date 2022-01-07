@@ -12,6 +12,7 @@ pub mod moment_matching;
 pub mod regime_markov;
 pub mod reliability_diagram;
 pub mod sensitivity;
+pub mod spatiotemporal_ar1;
 pub mod spillback;
 
 pub use baseline::point_estimate_edge_sec;
@@ -33,6 +34,7 @@ pub use reliability_diagram::{
     EnsembleReliabilityReport, ReliabilityBin, evaluate_reliability_and_pit,
 };
 pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
+pub use spatiotemporal_ar1::{SpatiotemporalCongestionField, simulate_spatiotemporal_ar1_field};
 pub use spillback::compute_upstream_spillback;
 
 #[cfg(test)]
@@ -131,5 +133,9 @@ mod tests {
         )
         .unwrap();
         assert!(rel.ece_expected_calibration_error < 0.35);
+
+        let field =
+            simulate_spatiotemporal_ar1_field(&[p1, p2, p3], 8, 0.75, 2500.0, 0.15, 11).unwrap();
+        assert_eq!(field.delay_factors.len(), 8);
     }
 }
