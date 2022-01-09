@@ -6,6 +6,7 @@ pub mod corridor_metrics;
 pub mod elevation;
 pub mod ferry_gtfs;
 pub mod graph_diagnostics;
+pub mod gtfs_transit_bridge;
 pub mod metro_pack_builder;
 pub mod osm_xml;
 pub mod raw;
@@ -33,6 +34,10 @@ pub use corridor_metrics::{
 pub use elevation::{compute_clamped_grade_percent, fallback_elevation_m};
 pub use ferry_gtfs::{FerrySailingRecord, default_puget_sound_ferries};
 pub use graph_diagnostics::{GraphDiagnosticsReport, diagnose_road_graph};
+pub use gtfs_transit_bridge::{
+    GtfsStopRecord, GtfsStopTimeEntry, ScheduledTransferChoice, next_scheduled_transfer,
+    parse_gtfs_stop_times_csv, parse_gtfs_stops_csv,
+};
 pub use metro_pack_builder::{
     MetroLandmarkAnchor, MetroTopologySummary, aggregate_edge_metrics_by_class,
     compute_strongly_connected_components, identify_corridor_chokepoints,
@@ -175,5 +180,11 @@ mod tests {
         let rdelay =
             evaluate_roundabout_entry_delay(850.0, 320.0, &VehicleProfile::passenger_ev(), 1.5);
         assert!(rdelay.expected_control_delay_sec > 1.0);
+
+        let stops = parse_gtfs_stops_csv(
+            "stop_id,stop_name,lat,lon,wheelchair_boarding\nCOL,Colman Dock,47.6026,-122.3385,1",
+        )
+        .unwrap();
+        assert_eq!(stops.len(), 1);
     }
 }

@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod compliance;
+pub mod compliance_report;
 pub mod deadline_audit;
 pub mod enforcement_filter;
 pub mod feed_signatures;
@@ -15,6 +16,7 @@ pub use compliance::{
     ComplianceVerdict, CorridorComplianceRule, audit_corridor_compliance,
     enforce_corridor_compliance,
 };
+pub use compliance_report::{GovernanceComplianceAttestation, build_governance_attestation};
 pub use deadline_audit::{DeadlineAuditLedger, DeadlineUpdateRecord};
 pub use enforcement_filter::{
     OverlaySanityCheck, reject_arbitrary_enforcement_json, validate_public_incident_text,
@@ -212,5 +214,14 @@ mod tests {
         })
         .unwrap();
         assert!(dag.audit().unwrap().valid);
+
+        let att = build_governance_attestation(
+            1050,
+            &PolicyAuditLog::new(),
+            &GpsPrivacyRingBuffer::new(16, 25.0).unwrap(),
+            &LocalTimelineStore::default(),
+        )
+        .unwrap();
+        assert!(att.audit_chain_intact);
     }
 }

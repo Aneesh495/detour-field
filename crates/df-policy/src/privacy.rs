@@ -81,6 +81,10 @@ impl GpsPrivacyRingBuffer {
         self.samples.len()
     }
 
+    pub fn quantize_meters(&self) -> f64 {
+        self.quantize_meters
+    }
+
     pub fn is_empty(&self) -> bool {
         self.samples.is_empty()
     }

@@ -14,6 +14,7 @@ pub mod spatial_rtree;
 pub mod telemetry;
 pub mod time;
 pub mod trajectory_stats;
+pub mod unit_conversions;
 pub mod units;
 pub mod vehicle;
 pub mod wkt_geometry;
@@ -50,6 +51,10 @@ pub use time::{DepartureSchedule, EpochSec, LocalClock, TimeWindow, TimeZoneRule
 pub use trajectory_stats::{
     PolylineGeometryMetrics, analyze_polyline_geometry, directed_hausdorff_m,
     discrete_frechet_distance_m, resample_polyline_uniform, symmetric_hausdorff_m,
+};
+pub use unit_conversions::{
+    feet_and_inches_to_meters, kph_to_mps, mph_to_mps, mps_to_mph, parse_clearance_height_m,
+    short_tons_to_metric_tonnes, wh_to_gasoline_co2_grams,
 };
 pub use units::{Cents, GramsCo2, Meters, MetersPerSecond, Seconds, WattHours};
 pub use vehicle::{Drivetrain, TravelConstraints, VehicleClass, VehicleProfile};
@@ -227,5 +232,6 @@ mod tests {
 
         let wkt = WktGeometry::parse("LINESTRING(-122.33 47.60, -122.32 47.61)").unwrap();
         assert!(wkt.to_wkt().starts_with("LINESTRING("));
+        assert!((parse_clearance_height_m("14'6\"").unwrap() - 4.4196).abs() < 0.01);
     }
 }

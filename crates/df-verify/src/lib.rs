@@ -5,6 +5,7 @@ pub mod gates;
 pub mod invariants;
 pub mod neg_controls;
 pub mod release_bundle;
+pub mod replay_invariants;
 pub mod report_export;
 pub mod stress_bench;
 pub mod verifier;
@@ -28,6 +29,7 @@ pub use neg_controls::{
     NegativeControlCase, NegativeControlSuiteReport, run_semantic_negative_controls,
 };
 pub use release_bundle::write_release_evidence;
+pub use replay_invariants::{ReplayAuditChecklist, audit_causal_replay_invariants};
 pub use report_export::export_comparative_tables;
 pub use stress_bench::{StressRecoveryReport, run_stress_and_recovery_checks};
 pub use verifier::{
@@ -110,5 +112,24 @@ mod tests {
         assert!(cv.all_folds_causal);
         let adv = run_adversarial_feed_suite(&pack, 1_768_488_900).unwrap();
         assert!(adv.passed, "adversarial vectors failed: {:?}", adv.vectors);
+
+        let mut audit = df_policy::PolicyAuditLog::new();
+        let replay = df_sim::run_causal_trip_replay(
+            "inv-check",
+            &pack.graph,
+            &pack.snapshot_overlays,
+            0,
+            pack.landmarks[1].node_id,
+            &df_core::TravelConstraints {
+                departure_epoch: 1_768_488_900,
+                ..Default::default()
+            },
+            &cfg,
+            0,
+            &mut audit,
+        )
+        .unwrap();
+        let checklist = audit_causal_replay_invariants(&pack.graph, &replay).unwrap();
+        assert!(checklist.passed);
     }
 }

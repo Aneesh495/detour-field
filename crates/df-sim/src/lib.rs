@@ -1,6 +1,7 @@
 pub mod adversarial;
 pub mod benchmark_harness;
 pub mod calibration_runner;
+pub mod corridor_load_sim;
 pub mod corridor_scenarios;
 pub mod incident_injector;
 pub mod multi_day_eval;
@@ -19,6 +20,7 @@ pub use benchmark_harness::{RoutingBenchmarkReport, run_routing_benchmark};
 pub use calibration_runner::{
     ComparativeAnalysisReport, PolicyComparisonRow, run_comparative_analysis,
 };
+pub use corridor_load_sim::{CtmCellSpec, CtmSimulationSummary, run_ctm_corridor_simulation};
 pub use corridor_scenarios::{RegionalScenarioPreset, seattle_scenario_presets};
 pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
 pub use multi_day_eval::{
@@ -182,5 +184,29 @@ mod tests {
         let matrix =
             evaluate_network_resilience_matrix(&pack, origin, dest, 1_768_488_900, &cfg).unwrap();
         assert!(matrix.all_single_failures_survivable);
+
+        let cells = vec![
+            CtmCellSpec {
+                cell_name: "Approach".to_string(),
+                length_km: 1.5,
+                free_flow_kph: 90.0,
+                backward_wave_kph: 20.0,
+                jam_density_vpkm: 140.0,
+                capacity_vph: 4000.0,
+                lane_open_fraction: 1.0,
+            },
+            CtmCellSpec {
+                cell_name: "Bridge Span".to_string(),
+                length_km: 1.5,
+                free_flow_kph: 90.0,
+                backward_wave_kph: 20.0,
+                jam_density_vpkm: 140.0,
+                capacity_vph: 4000.0,
+                lane_open_fraction: 1.0,
+            },
+        ];
+        let ctm =
+            run_ctm_corridor_simulation(&cells, 3000.0, 20, 30.0, Some(1), 4, 12, 0.45).unwrap();
+        assert!(ctm.corridor_traversal_sec_peak >= ctm.corridor_traversal_sec_t0);
     }
 }
