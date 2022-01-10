@@ -11,6 +11,7 @@ pub mod isochrone;
 pub mod maneuvers;
 pub mod oracle;
 pub mod pareto;
+pub mod pareto_robust;
 pub mod reroute_explain_rich;
 pub mod route_clustering;
 pub mod router;
@@ -43,6 +44,7 @@ pub use maneuvers::{
 };
 pub use oracle::{OracleComparison, run_exhaustive_oracle_check};
 pub use pareto::{RouteObjectivePoint, pareto_non_dominated, select_knee_point_index};
+pub use pareto_robust::{MinimaxRegretEntry, RobustRegretReport, rank_routes_minimax_regret};
 pub use reroute_explain_rich::{MultiFactorDetourBreakdown, attribute_detour_factors};
 pub use route_clustering::{
     RouteSimilarityScore, compute_route_jaccard, select_diverse_corridor_set,
@@ -320,5 +322,10 @@ mod tests {
 
         let sig = compute_corridor_signature(&graph, &plan_clear.alternatives[0].edge_ids);
         assert!(!sig.signature_sha256.is_empty());
+
+        let regret =
+            rank_routes_minimax_regret(&graph, &ens_clear, &plan_clear.alternatives, &constraints)
+                .unwrap();
+        assert!(!regret.entries.is_empty());
     }
 }

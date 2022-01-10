@@ -8,6 +8,7 @@ pub mod geohash;
 pub mod hashing_manifest;
 pub mod polyline_ops;
 pub mod quantile_sketch;
+pub mod route_metrics_matrix;
 pub mod scenario_algebra;
 pub mod schedule_parser;
 pub mod spatial_rtree;
@@ -39,6 +40,7 @@ pub use polyline_ops::{
     simplify_polyline_rdp,
 };
 pub use quantile_sketch::DdSketch;
+pub use route_metrics_matrix::DistanceTimeMatrix;
 pub use scenario_algebra::{
     WeightedDistributionSummary, WeightedOutcome, convolve_independent_legs,
     first_order_dominates_lower_cost, normalize_weighted_atoms, reduce_scenarios_kantorovich,
@@ -233,5 +235,9 @@ mod tests {
         let wkt = WktGeometry::parse("LINESTRING(-122.33 47.60, -122.32 47.61)").unwrap();
         assert!(wkt.to_wkt().starts_with("LINESTRING("));
         assert!((parse_clearance_height_m("14'6\"").unwrap() - 4.4196).abs() < 0.01);
+
+        let mat = DistanceTimeMatrix::from_points(&[p0, p1, p2], 15.0, 1.25).unwrap();
+        let best_order = mat.optimize_stop_order().unwrap();
+        assert_eq!(best_order, vec![0, 1, 2]);
     }
 }

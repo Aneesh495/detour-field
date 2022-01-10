@@ -2,6 +2,7 @@ pub mod adversarial_feed_suite;
 pub mod audit_bundle_checks;
 pub mod cross_validation;
 pub mod gates;
+pub mod hash_chain_audit;
 pub mod invariants;
 pub mod neg_controls;
 pub mod release_bundle;
@@ -24,6 +25,7 @@ pub use gates::{
     Gate06Report, run_full_acceptance_campaign, run_gate_01, run_gate_02, run_gate_03, run_gate_04,
     run_gate_05, run_gate_06,
 };
+pub use hash_chain_audit::{HashChainIntegrityReport, audit_end_to_end_hash_chain};
 pub use invariants::{InvariantCheckResult, run_domain_invariants_suite};
 pub use neg_controls::{
     NegativeControlCase, NegativeControlSuiteReport, run_semantic_negative_controls,
@@ -131,5 +133,8 @@ mod tests {
         .unwrap();
         let checklist = audit_causal_replay_invariants(&pack.graph, &replay).unwrap();
         assert!(checklist.passed);
+
+        let chain = audit_end_to_end_hash_chain(&pack, &bundle).unwrap();
+        assert!(chain.verified);
     }
 }

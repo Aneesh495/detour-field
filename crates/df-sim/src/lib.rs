@@ -4,6 +4,7 @@ pub mod calibration_runner;
 pub mod corridor_load_sim;
 pub mod corridor_scenarios;
 pub mod incident_injector;
+pub mod monte_carlo_evaluator;
 pub mod multi_day_eval;
 pub mod network_resilience;
 pub mod real_metro;
@@ -23,6 +24,7 @@ pub use calibration_runner::{
 pub use corridor_load_sim::{CtmCellSpec, CtmSimulationSummary, run_ctm_corridor_simulation};
 pub use corridor_scenarios::{RegionalScenarioPreset, seattle_scenario_presets};
 pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
+pub use monte_carlo_evaluator::{AntitheticPolicyComparison, run_antithetic_policy_evaluation};
 pub use multi_day_eval::{
     MultiDaySlotResult, MultiDaySweepReport, run_multi_day_longitudinal_eval,
 };
@@ -208,5 +210,9 @@ mod tests {
         let ctm =
             run_ctm_corridor_simulation(&cells, 3000.0, 20, 30.0, Some(1), 4, 12, 0.45).unwrap();
         assert!(ctm.corridor_traversal_sec_peak >= ctm.corridor_traversal_sec_t0);
+
+        let mc =
+            run_antithetic_policy_evaluation(64, 5.2, 0.25, 300.0, 5.5, 0.35, 320.0, 9).unwrap();
+        assert!(mc.policy_a_statistically_faster);
     }
 }

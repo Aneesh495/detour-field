@@ -9,6 +9,7 @@ pub mod graph_diagnostics;
 pub mod gtfs_transit_bridge;
 pub mod metro_pack_builder;
 pub mod osm_xml;
+pub mod pavement_and_weather;
 pub mod raw;
 pub mod restrictions;
 pub mod roundabout_physics;
@@ -44,6 +45,10 @@ pub use metro_pack_builder::{
     snap_landmarks_to_largest_scc, summarize_metro_topology, validate_graph_geometry_integrity,
 };
 pub use osm_xml::parse_osm_xml;
+pub use pavement_and_weather::{
+    RoadSurfaceCondition, SegmentSurfacePhysics, evaluate_corridor_weather_exposure,
+    evaluate_segment_surface_physics,
+};
 pub use raw::{OsmRawNode, OsmRawRelation, OsmRawWay, OsmRelationMember, ParsedOsmBundle};
 pub use restrictions::{TurnRestrictionKind, TurnRestrictionRule};
 pub use roundabout_physics::{
@@ -186,5 +191,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(stops.len(), 1);
+
+        let phys =
+            evaluate_segment_surface_physics(&graph.edges[0], RoadSurfaceCondition::Wet, 1.5);
+        assert!(phys.stopping_distance_m > 10.0);
     }
 }
