@@ -495,3 +495,146 @@ export interface MultiDaySweepReport {
   mean_p90_sec: number;
   mean_toll_cents: number;
 }
+
+export interface RegionalScenarioPreset {
+  preset_id: string;
+  title: string;
+  summary: string;
+  origin_landmark_id: string;
+  dest_landmark_id: string;
+  departure_epoch: number;
+  desired_budget_sec: number;
+  vehicle_kind: string;
+  inject_peak_wzdx: boolean;
+}
+
+export interface ContingencyScenarioRow {
+  scenario_name: string;
+  disabled_keyword: string;
+  legal_route_found: boolean;
+  primary_route_label: string;
+  p50_sec: number;
+  p90_sec: number;
+  total_toll_cents: number;
+  utility_delta_vs_nominal: number;
+  alternatives_count: number;
+}
+
+export interface NetworkResilienceMatrix {
+  origin_node: number;
+  dest_node: number;
+  nominal_route_label: string;
+  nominal_p50_sec: number;
+  scenarios: ContingencyScenarioRow[];
+  all_single_failures_survivable: boolean;
+}
+
+export interface AccessibilityFinding {
+  edge_id: number;
+  edge_name: string;
+  severity: string;
+  category: string;
+  detail: string;
+}
+
+export interface RouteAccessibilityAudit {
+  route_id: string;
+  compliant_for_vehicle: boolean;
+  max_grade_percent: number;
+  steepest_edge_name: string;
+  bridge_crossings_checked: number;
+  safe_wait_nodes_verified: number;
+  hazard_count: number;
+  clearance_warnings: number;
+  findings: AccessibilityFinding[];
+}
+
+export interface MultiFactorDetourBreakdown {
+  chosen_id: string;
+  chosen_label: string;
+  alternative_id: string;
+  alternative_label: string;
+  utility_advantage: number;
+  mean_time_delta_sec: number;
+  p90_tail_delta_sec: number;
+  incident_delay_delta_sec: number;
+  toll_delta_cents: number;
+  toll_utility_delta: number;
+  risk_prob_delta: number;
+  risk_utility_delta: number;
+  energy_wh_delta: number;
+  wait_sec_delta: number;
+  primary_driver: string;
+  summary_sentence: string;
+}
+
+export interface BrierAndRocReport {
+  count: number;
+  base_rate: number;
+  brier_score: number;
+  reliability_term: number;
+  resolution_term: number;
+  roc_auc: number;
+  roc_points: [number, number][];
+}
+
+export interface CorridorTelemetryMetrics {
+  corridor_name: string;
+  directed_edge_count: number;
+  total_length_km: number;
+  min_lanes: number;
+  max_lanes: number;
+  lane_drop_bottlenecks: number;
+  bridge_segments: number;
+  tolled_segments: number;
+  signal_density_per_km: number;
+  estimated_peak_los: string;
+}
+
+export interface BudgetCapFrontierPoint {
+  max_toll_cents: number;
+  feasible: boolean;
+  best_route_id: string | null;
+  best_route_label: string | null;
+  p50_sec: number;
+  p90_sec: number;
+  toll_cents: number;
+  missed_arrival_prob: number;
+  marginal_time_saved_sec_per_dollar: number;
+}
+
+export interface RoutingBenchmarkReport {
+  iterations: number;
+  cold_p50_ms: number;
+  cold_p95_ms: number;
+  cold_p99_ms: number;
+  warm_cache_p50_ms: number;
+  warm_cache_speedup: number;
+  cache_hits: number;
+  cache_misses: number;
+}
+
+export interface GuidanceStepSnapshot {
+  epoch_sec: number;
+  tier: string;
+  active_edge_idx: number;
+  distance_to_next_turn_m: number;
+  primary_instruction: string;
+  off_route_debounce_count: number;
+  current_route_still_legal: boolean;
+  high_speed_hud_active: boolean;
+}
+
+export interface OverlayDiffItem {
+  edge_id: number;
+  edge_name: string;
+  change_kind: string;
+  event_id: string;
+  detail: string;
+}
+
+export interface OverlayRevisionDiff {
+  from_revision_sha256: string;
+  to_revision_sha256: string;
+  changes: OverlayDiffItem[];
+}

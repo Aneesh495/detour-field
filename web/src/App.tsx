@@ -12,22 +12,31 @@ import {
   runReplay,
   vehiclePreset,
 } from "./api";
+import { AccessibilityAuditPanel } from "./components/AccessibilityAuditPanel";
 import { BridgeClearancePanel } from "./components/BridgeClearancePanel";
+import { BrierCalibrationPanel } from "./components/BrierCalibrationPanel";
 import { CalibrationAndBaselinesPanel } from "./components/CalibrationAndBaselinesPanel";
 import { ControlsAndPolicyPanel } from "./components/ControlsAndPolicyPanel";
+import { CorridorLosPanel } from "./components/CorridorLosPanel";
+import { CorridorPresetsModal } from "./components/CorridorPresetsModal";
 import { DepartureWhatIfPanel } from "./components/DepartureWhatIfPanel";
 import { ElasticityCurvePanel } from "./components/ElasticityCurvePanel";
 import { ElevationAndEnergyPanel } from "./components/ElevationAndEnergyPanel";
+import { FactorAttributionPanel } from "./components/FactorAttributionPanel";
 import { GraphDiagnosticsPanel } from "./components/GraphDiagnosticsPanel";
+import { GuidanceHudOverlay } from "./components/GuidanceHudOverlay";
 import { IsochroneOverlayPanel } from "./components/IsochroneOverlayPanel";
 import { ManeuverSheet } from "./components/ManeuverSheet";
 import { MapCanvas } from "./components/MapCanvas";
+import { OverlayDiffInspector } from "./components/OverlayDiffInspector";
 import { PolicyAuditAndPrivacyPanel } from "./components/PolicyAuditAndPrivacyPanel";
 import { ReplayPanel } from "./components/ReplayPanel";
+import { ResilienceMatrixPanel } from "./components/ResilienceMatrixPanel";
 import { RouteComparisonPanel } from "./components/RouteComparisonPanel";
 import { StormAndTidalPanel } from "./components/StormAndTidalPanel";
 import { TariffAndFerryPanel } from "./components/TariffAndFerryPanel";
 import { TileAndCacheInspector } from "./components/TileAndCacheInspector";
+import { TollFrontierPanel } from "./components/TollFrontierPanel";
 import { WaypointPlannerPanel } from "./components/WaypointPlannerPanel";
 import type {
   BoundaryAlternationDemo,
@@ -36,6 +45,7 @@ import type {
   IsochroneResult,
   LatLon,
   RegionSummary,
+  RegionalScenarioPreset,
   RouteQueryResponse,
   TravelConstraints,
   WhatIfPoint,
@@ -363,6 +373,12 @@ export const App: React.FC = () => {
                 onSelectRoute={setSelectedRouteId}
                 navCues={routeRes?.nav_cues ?? null}
               />
+              <FactorAttributionPanel
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+                triggerKey={routeRes?.overlay_revision.overlay_revision_sha256 ?? "init"}
+              />
               <ElevationAndEnergyPanel
                 region={region}
                 selectedRoute={
@@ -371,6 +387,24 @@ export const App: React.FC = () => {
                   null
                 }
                 vehicle={constraints.vehicle}
+              />
+              <CorridorPresetsModal
+                landmarks={region?.landmarks ?? []}
+                onApplyPreset={(p: RegionalScenarioPreset) => {
+                  const o = region?.landmarks.find((l) => l.id === p.origin_landmark_id)?.node_id;
+                  const d = region?.landmarks.find((l) => l.id === p.dest_landmark_id)?.node_id;
+                  if (o !== undefined) setOriginNode(o);
+                  if (d !== undefined) setDestNode(d);
+                  const vk = p.vehicle_kind === "wheelchair" || p.vehicle_kind === "truck" ? p.vehicle_kind : "ev";
+                  setVehicleKey(vk);
+                  setConstraints((prev) => ({
+                    ...prev,
+                    departure_epoch: p.departure_epoch,
+                    desired_arrival_epoch: p.departure_epoch + p.desired_budget_sec,
+                    vehicle: vehiclePreset(vk),
+                  }));
+                  setStatusBanner(`Applied scenario preset: ${p.title}`);
+                }}
               />
             </>
           )}
@@ -383,6 +417,13 @@ export const App: React.FC = () => {
                 destNode={destNode}
                 constraints={constraints}
                 onWaypointsChange={setWaypointNodes}
+              />
+              <GuidanceHudOverlay
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+                currentPos={replayPos}
+                speedMps={speedMps}
               />
               <ManeuverSheet
                 alternatives={routeRes?.plan.alternatives ?? []}
@@ -408,6 +449,7 @@ export const App: React.FC = () => {
                   null
                 }
               />
+              <BrierCalibrationPanel />
               <ElasticityCurvePanel
                 originNode={originNode}
                 destNode={destNode}
@@ -426,7 +468,17 @@ export const App: React.FC = () => {
                 departureEpoch={constraints.departure_epoch}
                 vehicle={constraints.vehicle}
               />
+              <TollFrontierPanel
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+              />
               <BridgeClearancePanel
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+              />
+              <AccessibilityAuditPanel
                 originNode={originNode}
                 destNode={destNode}
                 constraints={constraints}
@@ -441,6 +493,12 @@ export const App: React.FC = () => {
                 constraints={constraints}
                 onIsochroneComputed={setIsochrone}
               />
+              <ResilienceMatrixPanel
+                originNode={originNode}
+                destNode={destNode}
+                departureEpoch={constraints.departure_epoch}
+              />
+              <CorridorLosPanel />
               <GraphDiagnosticsPanel />
             </>
           )}
@@ -448,6 +506,11 @@ export const App: React.FC = () => {
           {rightTab === "audit" && (
             <>
               <PolicyAuditAndPrivacyPanel />
+              <OverlayDiffInspector
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+              />
               <TileAndCacheInspector
                 region={region}
                 health={health}

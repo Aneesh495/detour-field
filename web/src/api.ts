@@ -1,18 +1,28 @@
 import type {
   AuditAndPrivacyResponse,
   BoundaryAlternationDemo,
+  BrierAndRocReport,
+  BudgetCapFrontierPoint,
   CausalReplayReport,
   ComparativeAnalysisReport,
+  CorridorTelemetryMetrics,
   EdgeVarianceContribution,
   ElasticitySweepReport,
   EnergyReserveAudit,
   GraphDiagnosticsReport,
+  GuidanceStepSnapshot,
   HealthResponse,
   IsochroneResult,
   MultiDaySweepReport,
+  MultiFactorDetourBreakdown,
   MultiStopResponse,
+  NetworkResilienceMatrix,
+  OverlayRevisionDiff,
   RegionSummary,
+  RegionalScenarioPreset,
+  RouteAccessibilityAudit,
   RouteQueryResponse,
+  RoutingBenchmarkReport,
   StructureOperationalProfile,
   TariffCalcResponse,
   TravelConstraints,
@@ -250,6 +260,103 @@ export function queryMultiDayEval(payload: {
   days: number;
 }): Promise<MultiDaySweepReport> {
   return requestJson("/api/v1/multiday", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchScenarioPresets(): Promise<RegionalScenarioPreset[]> {
+  return requestJson("/api/v1/presets");
+}
+
+export function fetchResilienceMatrix(payload: {
+  origin_node: number;
+  dest_node: number;
+  eval_epoch: number;
+}): Promise<NetworkResilienceMatrix> {
+  return requestJson("/api/v1/resilience/matrix", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAccessibilityAudit(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+}): Promise<RouteAccessibilityAudit[]> {
+  return requestJson("/api/v1/accessibility/audit", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchExplainFactors(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+}): Promise<MultiFactorDetourBreakdown[]> {
+  return requestJson("/api/v1/explain/factors", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchBrierDiagnostics(): Promise<{ report: BrierAndRocReport }> {
+  return requestJson("/api/v1/diagnostics/brier");
+}
+
+export function fetchCorridorLos(): Promise<CorridorTelemetryMetrics[]> {
+  return requestJson("/api/v1/corridors/los");
+}
+
+export function fetchTollBudgetSweep(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+  caps_cents: number[];
+}): Promise<BudgetCapFrontierPoint[]> {
+  return requestJson("/api/v1/toll/budget-sweep", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchRoutingBenchmark(): Promise<RoutingBenchmarkReport> {
+  return requestJson("/api/v1/diagnostics/benchmark");
+}
+
+export function postGuidanceStep(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+  lat: number;
+  lon: number;
+  speed_mps: number;
+}): Promise<GuidanceStepSnapshot> {
+  return requestJson("/api/v1/guidance/step", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchOverlayDiff(payload: {
+  from_epoch: number;
+  to_epoch: number;
+}): Promise<OverlayRevisionDiff> {
+  return requestJson("/api/v1/overlays/diff", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function exportRoutesGeoJson(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+  quantize_m?: number;
+}): Promise<Record<string, unknown>> {
+  return requestJson("/api/v1/export/geojson", {
     method: "POST",
     body: JSON.stringify(payload),
   });
