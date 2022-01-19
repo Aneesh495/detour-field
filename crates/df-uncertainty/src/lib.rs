@@ -11,6 +11,7 @@ pub mod metrics;
 pub mod moment_matching;
 pub mod regime_markov;
 pub mod reliability_diagram;
+pub mod scenario_clustering_medoids;
 pub mod sensitivity;
 pub mod spatiotemporal_ar1;
 pub mod spillback;
@@ -32,6 +33,9 @@ pub use moment_matching::{ShiftedLogNormalFit, sample_first_three_moments};
 pub use regime_markov::{RegimeMarkovChain, TrafficRegime};
 pub use reliability_diagram::{
     EnsembleReliabilityReport, ReliabilityBin, evaluate_reliability_and_pit,
+};
+pub use scenario_clustering_medoids::{
+    MedoidReductionReport, ScenarioMedoid, reduce_scenarios_k_medoids,
 };
 pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
 pub use spatiotemporal_ar1::{SpatiotemporalCongestionField, simulate_spatiotemporal_ar1_field};
@@ -137,5 +141,11 @@ mod tests {
         let field =
             simulate_spatiotemporal_ar1_field(&[p1, p2, p3], 8, 0.75, 2500.0, 0.15, 11).unwrap();
         assert_eq!(field.delay_factors.len(), 8);
+
+        let mats: Vec<Vec<f64>> = (0..12)
+            .map(|i| vec![1.0 + i as f64 * 0.05, 1.2 + (i % 3) as f64 * 0.1])
+            .collect();
+        let red = reduce_scenarios_k_medoids(&mats, 3).unwrap();
+        assert_eq!(red.medoids.len(), 3);
     }
 }

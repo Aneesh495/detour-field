@@ -21,6 +21,7 @@ pub mod speed_profiles;
 pub mod tariffs;
 pub mod turn_geometry;
 pub mod turn_lanes;
+pub mod turn_restriction_solver;
 
 pub use access::{
     ConditionalAccessRule, EdgeAccessPolicy, RoadClass, SurfaceKind, parse_conditional_rule,
@@ -69,6 +70,7 @@ pub use tariffs::{
 };
 pub use turn_geometry::{TurnGeometryAudit, audit_turn_geometry};
 pub use turn_lanes::{LaneConnectivityProfile, LaneDirection};
+pub use turn_restriction_solver::{TurnRestrictionAuditReport, audit_turn_restrictions_on_graph};
 
 #[cfg(test)]
 mod tests {
@@ -195,5 +197,8 @@ mod tests {
         let phys =
             evaluate_segment_surface_physics(&graph.edges[0], RoadSurfaceCondition::Wet, 1.5);
         assert!(phys.stopping_distance_m > 10.0);
+
+        let tr_audit = audit_turn_restrictions_on_graph(&graph, &[]).unwrap();
+        assert_eq!(tr_audit.total_turn_arcs, graph.turn_arcs.len());
     }
 }

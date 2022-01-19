@@ -4,6 +4,7 @@ pub mod cache;
 pub mod corridor_corridor_hash;
 pub mod detour_recovery_planner;
 pub mod elasticity;
+pub mod ev_charging_detour;
 pub mod ev_charging_policy;
 pub mod explain;
 pub mod guidance_session;
@@ -19,6 +20,7 @@ pub mod state;
 pub mod td_ch_query;
 pub mod toll_cap_optimizer;
 pub mod waypoints;
+pub mod yen_k_shortest;
 
 pub use accessibility_audit::{
     AccessibilityFinding, RouteAccessibilityAudit, audit_route_accessibility,
@@ -32,6 +34,9 @@ pub use detour_recovery_planner::{
     DiversionStagingPlan, RefugeStagingOption, plan_incident_diversion_staging,
 };
 pub use elasticity::{ElasticityPoint, ElasticitySweepReport, compute_toll_elasticity_curve};
+pub use ev_charging_detour::{
+    ChargingStopPlan, FastChargerSite, compute_charge_duration_sec, select_ev_charging_stop,
+};
 pub use ev_charging_policy::{EnergyReserveAudit, audit_route_energy_reserve};
 pub use explain::{
     HysteresisController, OffRouteRecoveryStatus, RerouteDecision, attach_route_explanations,
@@ -58,6 +63,7 @@ pub use td_ch_query::{
 };
 pub use toll_cap_optimizer::{BudgetCapFrontierPoint, solve_budget_constrained_corridors};
 pub use waypoints::{MultiLegRoutePlan, search_multi_stop_route};
+pub use yen_k_shortest::{LooplessTurnPath, yen_k_shortest_turn_paths};
 
 #[cfg(test)]
 mod tests {
@@ -327,5 +333,10 @@ mod tests {
             rank_routes_minimax_regret(&graph, &ens_clear, &plan_clear.alternatives, &constraints)
                 .unwrap();
         assert!(!regret.entries.is_empty());
+
+        let kpaths = yen_k_shortest_turn_paths(&graph, &rev_clear, 0, 3, &constraints, 3).unwrap();
+        assert!(!kpaths.is_empty());
+        let (_added, sec) = compute_charge_duration_sec(75.0, 20.0, 80.0, 150.0).unwrap();
+        assert!(sec > 600);
     }
 }

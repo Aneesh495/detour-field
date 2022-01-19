@@ -8,6 +8,7 @@ pub mod feed_trust;
 pub mod lawful_feed;
 pub mod privacy;
 pub mod provenance_graph;
+pub mod rate_budget_ledger;
 pub mod rate_limiter;
 pub mod retention;
 
@@ -30,6 +31,7 @@ pub use privacy::{
 pub use provenance_graph::{
     LineageArtifactKind, LineageAuditReport, LineageNode, ProvenanceLineageDag,
 };
+pub use rate_budget_ledger::{FeedQuotaLedger, SourceQuotaState};
 pub use rate_limiter::FeedRateLimiter;
 pub use retention::{PrivacyComplianceSnapshot, scrub_and_verify_no_pii};
 
@@ -223,5 +225,9 @@ mod tests {
         )
         .unwrap();
         assert!(att.audit_chain_intact);
+
+        let mut ql = FeedQuotaLedger::default();
+        ql.register_source("wsdot-wzdx", 10);
+        assert!(ql.try_consume_poll("wsdot-wzdx", 1000).is_ok());
     }
 }
