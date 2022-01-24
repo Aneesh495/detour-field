@@ -3,6 +3,7 @@ pub mod benchmark_harness;
 pub mod calibration_runner;
 pub mod corridor_load_sim;
 pub mod corridor_scenarios;
+pub mod disturbance_replay_batch;
 pub mod incident_injector;
 pub mod monte_carlo_evaluator;
 pub mod multi_day_eval;
@@ -12,6 +13,7 @@ pub mod regional_pack;
 pub mod replay;
 pub mod replay_exporter;
 pub mod svg_snapshot;
+pub mod synthetic_corridor_gen;
 pub mod tile_mvt_encoder;
 pub mod tiles;
 pub mod weather_storm;
@@ -23,6 +25,9 @@ pub use calibration_runner::{
 };
 pub use corridor_load_sim::{CtmCellSpec, CtmSimulationSummary, run_ctm_corridor_simulation};
 pub use corridor_scenarios::{RegionalScenarioPreset, seattle_scenario_presets};
+pub use disturbance_replay_batch::{
+    SeasonalDisturbanceBatchReport, SeasonalDisturbanceRow, run_seasonal_disturbance_cohort,
+};
 pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
 pub use monte_carlo_evaluator::{AntitheticPolicyComparison, run_antithetic_policy_evaluation};
 pub use multi_day_eval::{
@@ -42,6 +47,7 @@ pub use replay_exporter::{
     export_routes_to_geojson, summarize_causal_replay_timeline,
 };
 pub use svg_snapshot::render_route_map_svg;
+pub use synthetic_corridor_gen::build_synthetic_grid_graph;
 pub use tile_mvt_encoder::{EncodedCompactTile, encode_offline_tile_commands};
 pub use tiles::{
     NavCue, NavCueBundle, OfflineTilePyramid, OfflineTileRoad, OfflineVectorTile, build_nav_cues,
@@ -214,5 +220,10 @@ mod tests {
         let mc =
             run_antithetic_policy_evaluation(64, 5.2, 0.25, 300.0, 5.5, 0.35, 320.0, 9).unwrap();
         assert!(mc.policy_a_statistically_faster);
+
+        let grid = build_synthetic_grid_graph(3, 3, 0.004, 0.005).unwrap();
+        assert_eq!(grid.nodes.len(), 9);
+        let cohort = run_seasonal_disturbance_cohort(&pack, origin, dest, &cfg).unwrap();
+        assert_eq!(cohort.episodes_evaluated, 4);
     }
 }

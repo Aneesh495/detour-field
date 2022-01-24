@@ -1,5 +1,6 @@
 pub mod calendar;
 pub mod config;
+pub mod crc32_and_varint;
 pub mod digest;
 pub mod energy;
 pub mod error;
@@ -22,6 +23,10 @@ pub mod wkt_geometry;
 
 pub use calendar::{HolidayKind, RegionalCalendar, detect_us_holiday};
 pub use config::{CURRENT_CONFIG_VERSION, DegradedMode, EngineConfig};
+pub use crc32_and_varint::{
+    crc32_ieee, decode_signed_delta_stream, decode_varint_u64, encode_signed_delta_stream,
+    encode_varint_u64, zigzag_decode_i64, zigzag_encode_i64,
+};
 pub use digest::{
     atomic_write_bytes, atomic_write_json, canonical_sha256, sha256_bytes, sha256_file,
 };
@@ -239,5 +244,10 @@ mod tests {
         let mat = DistanceTimeMatrix::from_points(&[p0, p1, p2], 15.0, 1.25).unwrap();
         let best_order = mat.optimize_stop_order().unwrap();
         assert_eq!(best_order, vec![0, 1, 2]);
+
+        let raw_deltas = vec![(12, -4), (0, 128), (-255, 7)];
+        let enc = encode_signed_delta_stream(&raw_deltas);
+        assert_eq!(decode_signed_delta_stream(&enc).unwrap(), raw_deltas);
+        assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
     }
 }

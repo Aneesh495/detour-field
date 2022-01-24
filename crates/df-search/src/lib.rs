@@ -12,6 +12,7 @@ pub mod isochrone;
 pub mod maneuvers;
 pub mod oracle;
 pub mod pareto;
+pub mod pareto_multi_label_stats;
 pub mod pareto_robust;
 pub mod reroute_explain_rich;
 pub mod route_clustering;
@@ -49,6 +50,9 @@ pub use maneuvers::{
 };
 pub use oracle::{OracleComparison, run_exhaustive_oracle_check};
 pub use pareto::{RouteObjectivePoint, pareto_non_dominated, select_knee_point_index};
+pub use pareto_multi_label_stats::{
+    MultiLabelPruningTelemetry, compress_label_frontier, pareto_weakly_dominates,
+};
 pub use pareto_robust::{MinimaxRegretEntry, RobustRegretReport, rank_routes_minimax_regret};
 pub use reroute_explain_rich::{MultiFactorDetourBreakdown, attribute_detour_factors};
 pub use route_clustering::{
@@ -338,5 +342,9 @@ mod tests {
         assert!(!kpaths.is_empty());
         let (_added, sec) = compute_charge_duration_sec(75.0, 20.0, 80.0, 150.0).unwrap();
         assert!(sec > 600);
+        let mut tel = MultiLabelPruningTelemetry::default();
+        tel.record_generated(3);
+        tel.record_pruned_dominance();
+        assert!(tel.pruning_efficiency() > 0.3);
     }
 }

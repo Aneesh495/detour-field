@@ -3,6 +3,7 @@ pub mod detour_zone_matcher;
 pub mod events;
 pub mod feed_aggregator;
 pub mod feed_health_monitor;
+pub mod feed_replay_stream;
 pub mod geojson_validator;
 pub mod incident_clustering;
 pub mod normalize;
@@ -18,6 +19,7 @@ pub use detour_zone_matcher::{SpilloverArterialImpact, find_spillover_candidates
 pub use events::{OverlayKind, RawOverlayInput, SnappedOverlay, TrafficEffect};
 pub use feed_aggregator::{MultiFeedAggregator, MultiFeedIngestionSummary};
 pub use feed_health_monitor::{FeedHealthMonitor, FeedHealthSnapshot};
+pub use feed_replay_stream::{EventTimelinePlayer, TimelineFeedFrame};
 pub use geojson_validator::{GeoJsonValidationReport, validate_geojson_feature_collection};
 pub use incident_clustering::{
     IncidentClusterSummary, cluster_corroborating_incidents, temporal_overlap_iou,
@@ -172,7 +174,14 @@ mod tests {
             .unwrap();
         assert_eq!(sum_a.open511_events, 1);
         let (rev_b, _) = agg
-            .compile_unified_revision(&graph, &[], &[], &[wx_raw], 1_768_487_400, &mut audit)
+            .compile_unified_revision(
+                &graph,
+                &[],
+                &[],
+                &[wx_raw.clone()],
+                1_768_487_400,
+                &mut audit,
+            )
             .unwrap();
         let diff = diff_overlay_revisions(&rev_a, &rev_b);
         assert!(!diff.changes.is_empty());
@@ -185,5 +194,15 @@ mod tests {
         let mut mon = FeedHealthMonitor::new(2, 3600);
         mon.record_success("wsdot-wzdx", 1_768_487_500, 3);
         assert_eq!(mon.summary_rows().len(), 1);
+
+        let player = EventTimelinePlayer::new(
+            vec![wx_raw],
+            FeedPolicyRegistry::default_public_registry(),
+            500.0,
+        );
+        let frames = player
+            .step_window(&graph, 1_768_487_000, 1_768_487_600, 300, &mut audit)
+            .unwrap();
+        assert_eq!(frames.len(), 3);
     }
 }

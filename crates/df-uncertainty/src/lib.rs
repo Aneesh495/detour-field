@@ -2,6 +2,7 @@ pub mod baseline;
 pub mod bootstrap_ci;
 pub mod brier_and_roc;
 pub mod calibration;
+pub mod conformal_intervals;
 pub mod copula;
 pub mod correlation;
 pub mod covariance_shrinkage;
@@ -20,6 +21,9 @@ pub use baseline::point_estimate_edge_sec;
 pub use bootstrap_ci::{BootstrapInterval, bootstrap_mean_ci, bootstrap_paired_diff_ci};
 pub use brier_and_roc::{BrierAndRocReport, evaluate_brier_and_roc};
 pub use calibration::{CalibrationSummary, crps_empirical, evaluate_calibration};
+pub use conformal_intervals::{
+    ConformalArrivalInterval, ConformalQuantileCalibrator, calibrate_cqr_intervals,
+};
 pub use copula::{PairwiseCorrelationStats, measure_pairwise_correlation, sample_student_t_copula};
 pub use correlation::{cholesky_lower, normal_from_uniform, spatial_correlation_matrix};
 pub use covariance_shrinkage::{
@@ -147,5 +151,11 @@ mod tests {
             .collect();
         let red = reduce_scenarios_k_medoids(&mats, 3).unwrap();
         assert_eq!(red.medoids.len(), 3);
+
+        let triples: Vec<(f64, f64, f64)> = (0..12)
+            .map(|i| (500.0, 620.0, 520.0 + i as f64 * 12.0))
+            .collect();
+        let conf = calibrate_cqr_intervals(&triples, 0.1).unwrap();
+        assert!(conf.empirical_calibration_coverage >= 0.89);
     }
 }
