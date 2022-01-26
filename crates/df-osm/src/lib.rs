@@ -7,6 +7,7 @@ pub mod elevation;
 pub mod ferry_gtfs;
 pub mod graph_diagnostics;
 pub mod gtfs_transit_bridge;
+pub mod intersection_geometry;
 pub mod metro_pack_builder;
 pub mod osm_xml;
 pub mod pavement_and_weather;
@@ -39,6 +40,9 @@ pub use graph_diagnostics::{GraphDiagnosticsReport, diagnose_road_graph};
 pub use gtfs_transit_bridge::{
     GtfsStopRecord, GtfsStopTimeEntry, ScheduledTransferChoice, next_scheduled_transfer,
     parse_gtfs_stop_times_csv, parse_gtfs_stops_csv,
+};
+pub use intersection_geometry::{
+    JunctionGeometryReport, NetworkJunctionSummary, audit_network_junctions,
 };
 pub use metro_pack_builder::{
     MetroLandmarkAnchor, MetroTopologySummary, aggregate_edge_metrics_by_class,
@@ -200,5 +204,7 @@ mod tests {
 
         let tr_audit = audit_turn_restrictions_on_graph(&graph, &[]).unwrap();
         assert_eq!(tr_audit.total_turn_arcs, graph.turn_arcs.len());
+        let j_sum = audit_network_junctions(&graph, &VehicleProfile::freight_box_truck());
+        assert_eq!(j_sum.evaluated_junctions, j_sum.junctions.len());
     }
 }

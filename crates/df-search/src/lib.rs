@@ -16,6 +16,7 @@ pub mod pareto_multi_label_stats;
 pub mod pareto_robust;
 pub mod reroute_explain_rich;
 pub mod route_clustering;
+pub mod route_similarity_matrix;
 pub mod router;
 pub mod state;
 pub mod td_ch_query;
@@ -57,6 +58,9 @@ pub use pareto_robust::{MinimaxRegretEntry, RobustRegretReport, rank_routes_mini
 pub use reroute_explain_rich::{MultiFactorDetourBreakdown, attribute_detour_factors};
 pub use route_clustering::{
     RouteSimilarityScore, compute_route_jaccard, select_diverse_corridor_set,
+};
+pub use route_similarity_matrix::{
+    PairwiseRouteOverlap, RouteSimilarityMatrix, compute_route_similarity_matrix,
 };
 pub use router::{RoutePlanResult, search_routes};
 pub use state::{
@@ -346,5 +350,7 @@ mod tests {
         tel.record_generated(3);
         tel.record_pruned_dominance();
         assert!(tel.pruning_efficiency() > 0.3);
+        let sim_mat = compute_route_similarity_matrix(&plan_clear.alternatives).unwrap();
+        assert_eq!(sim_mat.route_count, plan_clear.alternatives.len());
     }
 }

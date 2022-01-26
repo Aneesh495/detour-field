@@ -1,5 +1,6 @@
 pub mod adversarial_feed_suite;
 pub mod audit_bundle_checks;
+pub mod coverage_diagnostics;
 pub mod cross_validation;
 pub mod gates;
 pub mod hash_chain_audit;
@@ -16,6 +17,9 @@ pub use adversarial_feed_suite::{
 };
 pub use audit_bundle_checks::{
     RegionPackStructuralAudit, audit_region_pack_structure, verify_no_closed_edge_in_bundle,
+};
+pub use coverage_diagnostics::{
+    StratifiedCoverageReport, StratifiedOutcomeObs, StratumCoverageRow, compute_stratified_coverage,
 };
 pub use cross_validation::{
     TemporalCrossValidationReport, TemporalFoldMetrics, run_rolling_temporal_cv,
@@ -136,5 +140,24 @@ mod tests {
 
         let chain = audit_end_to_end_hash_chain(&pack, &bundle).unwrap();
         assert!(chain.verified);
+
+        let obs = vec![
+            StratifiedOutcomeObs {
+                stratum: "07:00-09:00".to_string(),
+                pred_p10_sec: 550.0,
+                pred_p50_sec: 680.0,
+                pred_p90_sec: 850.0,
+                realized_sec: 700.0,
+            },
+            StratifiedOutcomeObs {
+                stratum: "07:00-09:00".to_string(),
+                pred_p10_sec: 550.0,
+                pred_p50_sec: 680.0,
+                pred_p90_sec: 850.0,
+                realized_sec: 810.0,
+            },
+        ];
+        let cov_rep = compute_stratified_coverage(&obs).unwrap();
+        assert!((cov_rep.overall_p10_p90_coverage - 1.0).abs() < 1e-9);
     }
 }

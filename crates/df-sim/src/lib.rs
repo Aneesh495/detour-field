@@ -16,6 +16,7 @@ pub mod svg_snapshot;
 pub mod synthetic_corridor_gen;
 pub mod tile_mvt_encoder;
 pub mod tiles;
+pub mod travel_time_table_export;
 pub mod weather_storm;
 
 pub use adversarial::{BoundaryAlternationDemo, run_boundary_alternation_demo};
@@ -53,6 +54,7 @@ pub use tiles::{
     NavCue, NavCueBundle, OfflineTilePyramid, OfflineTileRoad, OfflineVectorTile, build_nav_cues,
     latlon_to_tile,
 };
+pub use travel_time_table_export::{OdTravelTimeRow, build_landmark_od_table, format_od_table_csv};
 pub use weather_storm::PugetSoundStormScenario;
 
 #[cfg(test)]
@@ -225,5 +227,9 @@ mod tests {
         assert_eq!(grid.nodes.len(), 9);
         let cohort = run_seasonal_disturbance_cohort(&pack, origin, dest, &cfg).unwrap();
         assert_eq!(cohort.episodes_evaluated, 4);
+
+        let od_rows = build_landmark_od_table(&pack, 1_768_488_900, &cfg).unwrap();
+        assert!(!od_rows.is_empty());
+        assert!(format_od_table_csv(&od_rows).contains("origin_id,dest_id"));
     }
 }

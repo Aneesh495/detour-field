@@ -1,4 +1,5 @@
 pub mod calendar;
+pub mod canonical_json;
 pub mod config;
 pub mod crc32_and_varint;
 pub mod digest;
@@ -22,6 +23,10 @@ pub mod vehicle;
 pub mod wkt_geometry;
 
 pub use calendar::{HolidayKind, RegionalCalendar, detect_us_holiday};
+pub use canonical_json::{
+    canonical_json_equivalent, canonical_sorted_sha256, canonicalize_json_value,
+    to_canonical_json_bytes,
+};
 pub use config::{CURRENT_CONFIG_VERSION, DegradedMode, EngineConfig};
 pub use crc32_and_varint::{
     crc32_ieee, decode_signed_delta_stream, decode_varint_u64, encode_signed_delta_stream,
@@ -249,5 +254,8 @@ mod tests {
         let enc = encode_signed_delta_stream(&raw_deltas);
         assert_eq!(decode_signed_delta_stream(&enc).unwrap(), raw_deltas);
         assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
+        let v1 = serde_json::json!({"b": 2, "a": 1});
+        let v2 = serde_json::json!({"a": 1, "b": 2});
+        assert!(canonical_json_equivalent(&v1, &v2).unwrap());
     }
 }
