@@ -6,6 +6,7 @@ pub mod gates;
 pub mod hash_chain_audit;
 pub mod invariants;
 pub mod neg_controls;
+pub mod oracle_grid_suite;
 pub mod release_bundle;
 pub mod replay_invariants;
 pub mod report_export;
@@ -34,6 +35,7 @@ pub use invariants::{InvariantCheckResult, run_domain_invariants_suite};
 pub use neg_controls::{
     NegativeControlCase, NegativeControlSuiteReport, run_semantic_negative_controls,
 };
+pub use oracle_grid_suite::{ProceduralOracleSuiteReport, run_procedural_grid_oracle_suite};
 pub use release_bundle::write_release_evidence;
 pub use replay_invariants::{ReplayAuditChecklist, audit_causal_replay_invariants};
 pub use report_export::export_comparative_tables;
@@ -159,5 +161,8 @@ mod tests {
         ];
         let cov_rep = compute_stratified_coverage(&obs).unwrap();
         assert!((cov_rep.overall_p10_p90_coverage - 1.0).abs() < 1e-9);
+
+        let proc_oracle = run_procedural_grid_oracle_suite(&cfg).unwrap();
+        assert!(proc_oracle.passed);
     }
 }

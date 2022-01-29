@@ -2,6 +2,7 @@ pub mod audit;
 pub mod compliance;
 pub mod compliance_report;
 pub mod deadline_audit;
+pub mod disclosure_manifest;
 pub mod enforcement_filter;
 pub mod feed_signatures;
 pub mod feed_trust;
@@ -19,6 +20,10 @@ pub use compliance::{
 };
 pub use compliance_report::{GovernanceComplianceAttestation, build_governance_attestation};
 pub use deadline_audit::{DeadlineAuditLedger, DeadlineUpdateRecord};
+pub use disclosure_manifest::{
+    DatasetDisclosureBundle, LicenseDisclosureEntry, build_standard_disclosure_bundle,
+    verify_disclosure_attributions,
+};
 pub use enforcement_filter::{
     OverlaySanityCheck, reject_arbitrary_enforcement_json, validate_public_incident_text,
 };
@@ -229,5 +234,7 @@ mod tests {
         let mut ql = FeedQuotaLedger::default();
         ql.register_source("wsdot-wzdx", 10);
         assert!(ql.try_consume_poll("wsdot-wzdx", 1000).is_ok());
+        let disc = build_standard_disclosure_bundle().unwrap();
+        assert!(verify_disclosure_attributions(&disc).is_ok());
     }
 }

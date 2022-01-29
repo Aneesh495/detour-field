@@ -1,3 +1,4 @@
+pub mod analytics_handler;
 pub mod audit_handler;
 pub mod calibration_handler;
 pub mod handlers;

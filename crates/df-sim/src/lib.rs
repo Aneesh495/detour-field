@@ -4,6 +4,7 @@ pub mod calibration_runner;
 pub mod corridor_load_sim;
 pub mod corridor_scenarios;
 pub mod disturbance_replay_batch;
+pub mod ev_corridor_sim;
 pub mod incident_injector;
 pub mod monte_carlo_evaluator;
 pub mod multi_day_eval;
@@ -28,6 +29,9 @@ pub use corridor_load_sim::{CtmCellSpec, CtmSimulationSummary, run_ctm_corridor_
 pub use corridor_scenarios::{RegionalScenarioPreset, seattle_scenario_presets};
 pub use disturbance_replay_batch::{
     SeasonalDisturbanceBatchReport, SeasonalDisturbanceRow, run_seasonal_disturbance_cohort,
+};
+pub use ev_corridor_sim::{
+    EvCorridorEnergyMission, evaluate_ev_corridor_mission, puget_sound_fast_chargers,
 };
 pub use incident_injector::{FaultInjectionReport, run_fault_injection_suite};
 pub use monte_carlo_evaluator::{AntitheticPolicyComparison, run_antithetic_policy_evaluation};
@@ -231,5 +235,16 @@ mod tests {
         let od_rows = build_landmark_od_table(&pack, 1_768_488_900, &cfg).unwrap();
         assert!(!od_rows.is_empty());
         assert!(format_od_table_csv(&od_rows).contains("origin_id,dest_id"));
+
+        let ev_mission = evaluate_ev_corridor_mission(
+            &demo.after_plan.alternatives[0],
+            &df_core::VehicleProfile::passenger_ev(),
+            -2.0,
+            24.0,
+            18.0,
+            15.0,
+        )
+        .unwrap();
+        assert!(ev_mission.total_kwh > 0.0);
     }
 }

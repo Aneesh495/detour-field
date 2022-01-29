@@ -161,4 +161,18 @@ async fn live_http_server_routes_alternation_and_enforces_policy_rejections() {
     let (code, body) = send_http(&addr, "GET", "/api/v1/diagnostics/benchmark", None).await;
     assert_eq!(code, 200);
     assert!(body.contains("warm_cache_speedup"));
+
+    let (code, body) = send_http(&addr, "GET", "/api/v1/audit/attestation", None).await;
+    assert_eq!(code, 200);
+    assert!(body.contains("attestation_sha256"));
+
+    let ctm_req =
+        r#"{"inflow_demand_vph":3200,"incident_capacity_factor":0.45,"incident_steps":8}"#;
+    let (code, body) = send_http(&addr, "POST", "/api/v1/sim/ctm", Some(ctm_req)).await;
+    assert_eq!(code, 200);
+    assert!(body.contains("peak_total_queue_vehicles"));
+
+    let (code, body) = send_http(&addr, "POST", "/api/v1/route/diversity", Some(route_req)).await;
+    assert_eq!(code, 200);
+    assert!(body.contains("mean_edge_jaccard"));
 }

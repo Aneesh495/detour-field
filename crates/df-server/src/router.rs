@@ -6,6 +6,10 @@ use axum::{
 };
 use tower_http::{cors::CorsLayer, services::ServeDir};
 
+use crate::analytics_handler::{
+    get_compliance_attestation, post_ctm_sim, post_junction_audit, post_od_table,
+    post_route_diversity,
+};
 use crate::audit_handler::get_audit_and_privacy;
 use crate::calibration_handler::{post_calibration, post_storm_sim};
 use crate::handlers::{
@@ -69,6 +73,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/toll/budget-sweep", post(post_toll_budget_sweep))
         .route("/api/v1/diagnostics/benchmark", get(get_routing_benchmark))
         .route("/api/v1/recovery/staging", post(post_recovery_staging))
+        .route("/api/v1/od-table", post(post_od_table))
+        .route("/api/v1/sim/ctm", post(post_ctm_sim))
+        .route("/api/v1/graph/junctions", post(post_junction_audit))
+        .route("/api/v1/route/diversity", post(post_route_diversity))
+        .route("/api/v1/audit/attestation", get(get_compliance_attestation))
         .with_state(state.clone());
 
     let app = if let Some(ref dist_dir) = state.web_dist_dir
