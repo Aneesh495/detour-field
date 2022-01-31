@@ -638,3 +638,94 @@ export interface OverlayRevisionDiff {
   to_revision_sha256: string;
   changes: OverlayDiffItem[];
 }
+
+export interface OdTravelTimeRow {
+  origin_id: string;
+  dest_id: string;
+  departure_epoch: number;
+  primary_corridor: string;
+  distance_km: number;
+  p10_min: number;
+  p50_min: number;
+  p90_min: number;
+  cvar_90_min: number;
+  toll_usd: number;
+  energy_kwh: number;
+}
+
+export interface CtmSimulationSummary {
+  ticks_simulated: number;
+  dt_sec: number;
+  peak_total_queue_vehicles: number;
+  peak_density_vpkm: number;
+  corridor_traversal_sec_t0: number;
+  corridor_traversal_sec_peak: number;
+  final_spillback_cells: number;
+  step_travel_times_sec: number[];
+}
+
+export interface JunctionGeometryReport {
+  node_id: number;
+  pos: LatLon;
+  incoming_degree: number;
+  outgoing_degree: number;
+  min_curb_radius_m: number;
+  sharp_turn_pairs: number;
+  truck_swept_path_ok: boolean;
+  accessible_crossing_ready: boolean;
+  signalized: boolean;
+}
+
+export interface NetworkJunctionSummary {
+  evaluated_junctions: number;
+  signalized_junctions: number;
+  sharp_geometry_warnings: number;
+  ada_ready_junctions: number;
+  mean_curb_radius_m: number;
+  junctions: JunctionGeometryReport[];
+}
+
+export interface PairwiseRouteOverlap {
+  route_a_id: string;
+  route_b_id: string;
+  edge_jaccard: number;
+  node_jaccard: number;
+  symmetric_hausdorff_m: number;
+}
+
+export interface RouteSimilarityMatrix {
+  route_count: number;
+  min_pairwise_diversity: number;
+  mean_edge_jaccard: number;
+  pairs: PairwiseRouteOverlap[];
+}
+
+export interface GovernanceComplianceAttestation {
+  generated_epoch: number;
+  audit_chain_intact: boolean;
+  total_audit_entries: number;
+  rejected_enforcement_count: number;
+  accepted_overlay_count: number;
+  gps_ring_capacity: number;
+  gps_ring_occupied: number;
+  gps_quantize_meters: number;
+  retained_personal_timeline_entries: number;
+  data_attributions: string[];
+  attestation_sha256: string;
+}
+
+export interface RefugeStagingOption {
+  staging_node_id: number;
+  position: LatLon;
+  distance_from_driver_m: number;
+  legal_recovery_found: boolean;
+  recovery_route: RouteAlternative | null;
+}
+
+export interface DiversionStagingPlan {
+  driver_position: LatLon;
+  dest_node: number;
+  refuge_options_evaluated: number;
+  best_recovery: RefugeStagingOption | null;
+  options: RefugeStagingOption[];
+}

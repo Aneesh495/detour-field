@@ -16,9 +16,11 @@ import { AccessibilityAuditPanel } from "./components/AccessibilityAuditPanel";
 import { BridgeClearancePanel } from "./components/BridgeClearancePanel";
 import { BrierCalibrationPanel } from "./components/BrierCalibrationPanel";
 import { CalibrationAndBaselinesPanel } from "./components/CalibrationAndBaselinesPanel";
+import { ComplianceAttestationPanel } from "./components/ComplianceAttestationPanel";
 import { ControlsAndPolicyPanel } from "./components/ControlsAndPolicyPanel";
 import { CorridorLosPanel } from "./components/CorridorLosPanel";
 import { CorridorPresetsModal } from "./components/CorridorPresetsModal";
+import { CorridorShockwavePanel } from "./components/CorridorShockwavePanel";
 import { DepartureWhatIfPanel } from "./components/DepartureWhatIfPanel";
 import { ElasticityCurvePanel } from "./components/ElasticityCurvePanel";
 import { ElevationAndEnergyPanel } from "./components/ElevationAndEnergyPanel";
@@ -26,10 +28,13 @@ import { FactorAttributionPanel } from "./components/FactorAttributionPanel";
 import { GraphDiagnosticsPanel } from "./components/GraphDiagnosticsPanel";
 import { GuidanceHudOverlay } from "./components/GuidanceHudOverlay";
 import { IsochroneOverlayPanel } from "./components/IsochroneOverlayPanel";
+import { JunctionSweptPathPanel } from "./components/JunctionSweptPathPanel";
 import { ManeuverSheet } from "./components/ManeuverSheet";
 import { MapCanvas } from "./components/MapCanvas";
+import { OdMatrixExplorerPanel } from "./components/OdMatrixExplorerPanel";
 import { OverlayDiffInspector } from "./components/OverlayDiffInspector";
 import { PolicyAuditAndPrivacyPanel } from "./components/PolicyAuditAndPrivacyPanel";
+import { RecoveryStagingPanel } from "./components/RecoveryStagingPanel";
 import { ReplayPanel } from "./components/ReplayPanel";
 import { ResilienceMatrixPanel } from "./components/ResilienceMatrixPanel";
 import { RouteComparisonPanel } from "./components/RouteComparisonPanel";
@@ -38,6 +43,7 @@ import { TariffAndFerryPanel } from "./components/TariffAndFerryPanel";
 import { TileAndCacheInspector } from "./components/TileAndCacheInspector";
 import { TollFrontierPanel } from "./components/TollFrontierPanel";
 import { WaypointPlannerPanel } from "./components/WaypointPlannerPanel";
+import { useNavigationTelemetry } from "./hooks/useNavigationTelemetry";
 import type {
   BoundaryAlternationDemo,
   CausalReplayReport,
@@ -88,6 +94,12 @@ export const App: React.FC = () => {
   const [replayPos, setReplayPos] = useState<LatLon | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const telemetry = useNavigationTelemetry(
+    originNode,
+    destNode,
+    constraints,
+    routeRes?.overlay_revision.overlay_revision_sha256 ?? "init"
+  );
 
   const refreshHealth = useCallback(async () => {
     try {
@@ -425,6 +437,11 @@ export const App: React.FC = () => {
                 currentPos={replayPos}
                 speedMps={speedMps}
               />
+              <RecoveryStagingPanel
+                destNode={destNode}
+                constraints={constraints}
+                currentPos={replayPos}
+              />
               <ManeuverSheet
                 alternatives={routeRes?.plan.alternatives ?? []}
                 selectedRoute={
@@ -459,6 +476,7 @@ export const App: React.FC = () => {
                 departureEpoch={constraints.departure_epoch}
                 onOverlaysUpdated={() => void executeRouteQuery()}
               />
+              <CorridorShockwavePanel />
             </>
           )}
 
@@ -499,12 +517,20 @@ export const App: React.FC = () => {
                 departureEpoch={constraints.departure_epoch}
               />
               <CorridorLosPanel />
+              <OdMatrixExplorerPanel departureEpoch={constraints.departure_epoch} />
+              <JunctionSweptPathPanel />
               <GraphDiagnosticsPanel />
             </>
           )}
 
           {rightTab === "audit" && (
             <>
+              <ComplianceAttestationPanel
+                attestation={telemetry.attestation}
+                diversity={telemetry.diversity}
+                refreshing={telemetry.refreshing}
+                onRefresh={() => void telemetry.refreshAll()}
+              />
               <PolicyAuditAndPrivacyPanel />
               <OverlayDiffInspector
                 originNode={originNode}

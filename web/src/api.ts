@@ -6,9 +6,12 @@ import type {
   CausalReplayReport,
   ComparativeAnalysisReport,
   CorridorTelemetryMetrics,
+  CtmSimulationSummary,
+  DiversionStagingPlan,
   EdgeVarianceContribution,
   ElasticitySweepReport,
   EnergyReserveAudit,
+  GovernanceComplianceAttestation,
   GraphDiagnosticsReport,
   GuidanceStepSnapshot,
   HealthResponse,
@@ -16,12 +19,15 @@ import type {
   MultiDaySweepReport,
   MultiFactorDetourBreakdown,
   MultiStopResponse,
+  NetworkJunctionSummary,
   NetworkResilienceMatrix,
+  OdTravelTimeRow,
   OverlayRevisionDiff,
   RegionSummary,
   RegionalScenarioPreset,
   RouteAccessibilityAudit,
   RouteQueryResponse,
+  RouteSimilarityMatrix,
   RoutingBenchmarkReport,
   StructureOperationalProfile,
   TariffCalcResponse,
@@ -357,6 +363,63 @@ export function exportRoutesGeoJson(payload: {
   quantize_m?: number;
 }): Promise<Record<string, unknown>> {
   return requestJson("/api/v1/export/geojson", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchOdTable(payload: {
+  departure_epoch: number;
+}): Promise<OdTravelTimeRow[]> {
+  return requestJson("/api/v1/od-table", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runCtmSimulation(payload: {
+  inflow_demand_vph: number;
+  incident_capacity_factor: number;
+  incident_steps?: number;
+}): Promise<CtmSimulationSummary> {
+  return requestJson("/api/v1/sim/ctm", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchJunctionAudit(payload: {
+  heavy_vehicle?: boolean;
+}): Promise<NetworkJunctionSummary> {
+  return requestJson("/api/v1/graph/junctions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchRouteDiversity(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+}): Promise<RouteSimilarityMatrix> {
+  return requestJson("/api/v1/route/diversity", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchComplianceAttestation(): Promise<GovernanceComplianceAttestation> {
+  return requestJson("/api/v1/audit/attestation");
+}
+
+export function fetchRecoveryStaging(payload: {
+  lat: number;
+  lon: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+  max_refuges?: number;
+}): Promise<DiversionStagingPlan> {
+  return requestJson("/api/v1/recovery/staging", {
     method: "POST",
     body: JSON.stringify(payload),
   });
