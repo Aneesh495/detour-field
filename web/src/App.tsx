@@ -24,6 +24,8 @@ import { CorridorShockwavePanel } from "./components/CorridorShockwavePanel";
 import { DepartureWhatIfPanel } from "./components/DepartureWhatIfPanel";
 import { ElasticityCurvePanel } from "./components/ElasticityCurvePanel";
 import { ElevationAndEnergyPanel } from "./components/ElevationAndEnergyPanel";
+import { EnvelopeComparePanel } from "./components/EnvelopeComparePanel";
+import { EvChargingMissionPanel } from "./components/EvChargingMissionPanel";
 import { FactorAttributionPanel } from "./components/FactorAttributionPanel";
 import { GraphDiagnosticsPanel } from "./components/GraphDiagnosticsPanel";
 import { GuidanceHudOverlay } from "./components/GuidanceHudOverlay";
@@ -399,6 +401,20 @@ export const App: React.FC = () => {
                   null
                 }
                 vehicle={constraints.vehicle}
+              />
+              <EnvelopeComparePanel
+                alternatives={routeRes?.plan.alternatives ?? []}
+                diversity={telemetry.diversity}
+              />
+              <EvChargingMissionPanel
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
+                selectedRoute={
+                  routeRes?.plan.alternatives.find((a) => a.route_id === selectedRouteId) ??
+                  routeRes?.plan.alternatives[0] ??
+                  null
+                }
               />
               <CorridorPresetsModal
                 landmarks={region?.landmarks ?? []}

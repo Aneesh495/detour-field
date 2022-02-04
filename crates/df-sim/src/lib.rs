@@ -15,6 +15,7 @@ pub mod replay;
 pub mod replay_exporter;
 pub mod svg_snapshot;
 pub mod synthetic_corridor_gen;
+pub mod tariff_audit_matrix;
 pub mod tile_mvt_encoder;
 pub mod tiles;
 pub mod travel_time_table_export;
@@ -53,6 +54,7 @@ pub use replay_exporter::{
 };
 pub use svg_snapshot::render_route_map_svg;
 pub use synthetic_corridor_gen::build_synthetic_grid_graph;
+pub use tariff_audit_matrix::{HourlyTariffAuditRow, build_24h_tariff_audit_matrix};
 pub use tile_mvt_encoder::{EncodedCompactTile, encode_offline_tile_commands};
 pub use tiles::{
     NavCue, NavCueBundle, OfflineTilePyramid, OfflineTileRoad, OfflineVectorTile, build_nav_cues,
@@ -246,5 +248,8 @@ mod tests {
         )
         .unwrap();
         assert!(ev_mission.total_kwh > 0.0);
+
+        let mat_24h = build_24h_tariff_audit_matrix(&pack.graph.toll_schedules[0], 1_768_464_000);
+        assert_eq!(mat_24h.len(), 24);
     }
 }

@@ -1,5 +1,6 @@
 pub mod access;
 pub mod bridge_profiles;
+pub mod bridge_wind_envelope;
 pub mod clip;
 pub mod compiler;
 pub mod corridor_metrics;
@@ -29,6 +30,9 @@ pub use access::{
     parse_maxspeed_mps, parse_time_window,
 };
 pub use bridge_profiles::{StructureOperationalProfile, seattle_bridge_and_tunnel_catalog};
+pub use bridge_wind_envelope::{
+    BridgeWindStatus, evaluate_bridge_wind_envelope, evaluate_region_storm_crossings,
+};
 pub use clip::SpatialClip;
 pub use compiler::{RoadEdge, RoadGraph, RoadNode, TidalDirectionRule, TurnArc};
 pub use corridor_metrics::{
@@ -206,5 +210,9 @@ mod tests {
         assert_eq!(tr_audit.total_turn_arcs, graph.turn_arcs.len());
         let j_sum = audit_network_junctions(&graph, &VehicleProfile::freight_box_truck());
         assert_eq!(j_sum.evaluated_junctions, j_sum.junctions.len());
+
+        let storm =
+            evaluate_region_storm_crossings(&VehicleProfile::freight_box_truck(), 45.0, 58.0);
+        assert_eq!(storm.len(), 4);
     }
 }

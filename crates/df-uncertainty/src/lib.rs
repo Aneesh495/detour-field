@@ -16,6 +16,7 @@ pub mod scenario_clustering_medoids;
 pub mod sensitivity;
 pub mod spatiotemporal_ar1;
 pub mod spillback;
+pub mod variance_decomposition;
 
 pub use baseline::point_estimate_edge_sec;
 pub use bootstrap_ci::{BootstrapInterval, bootstrap_mean_ci, bootstrap_paired_diff_ci};
@@ -44,6 +45,9 @@ pub use scenario_clustering_medoids::{
 pub use sensitivity::{EdgeVarianceContribution, attribute_route_variance};
 pub use spatiotemporal_ar1::{SpatiotemporalCongestionField, simulate_spatiotemporal_ar1_field};
 pub use spillback::compute_upstream_spillback;
+pub use variance_decomposition::{
+    RouteVarianceDecomposition, analyze_route_variance_decomposition,
+};
 
 #[cfg(test)]
 mod tests {
@@ -157,5 +161,8 @@ mod tests {
             .collect();
         let conf = calibrate_cqr_intervals(&triples, 0.1).unwrap();
         assert!(conf.empirical_calibration_coverage >= 0.89);
+
+        let vdec = analyze_route_variance_decomposition(&graph, &ens, &[0, 1]).unwrap();
+        assert!(vdec.total_empirical_variance_sec2 >= 0.0);
     }
 }

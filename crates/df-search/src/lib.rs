@@ -1,5 +1,6 @@
 pub mod accessibility_audit;
 pub mod alt_landmarks;
+pub mod bidirectional_isochrone;
 pub mod cache;
 pub mod corridor_corridor_hash;
 pub mod detour_recovery_planner;
@@ -28,6 +29,9 @@ pub use accessibility_audit::{
     AccessibilityFinding, RouteAccessibilityAudit, audit_route_accessibility,
 };
 pub use alt_landmarks::AltLandmarkTable;
+pub use bidirectional_isochrone::{
+    MeetingZoneHub, RendezvousIsochroneReport, compute_rendezvous_isochrone,
+};
 pub use cache::{RevisionRouteCache, RouteCacheKey};
 pub use corridor_corridor_hash::{
     CorridorCrossingSignature, compute_corridor_signature, deduplicate_corridor_families,
@@ -352,5 +356,9 @@ mod tests {
         assert!(tel.pruning_efficiency() > 0.3);
         let sim_mat = compute_route_similarity_matrix(&plan_clear.alternatives).unwrap();
         assert_eq!(sim_mat.route_count, plan_clear.alternatives.len());
+
+        let rdv =
+            compute_rendezvous_isochrone(&graph, &rev_clear, 0, 1, 1500.0, &constraints).unwrap();
+        assert!(rdv.hubs_found >= 1);
     }
 }
