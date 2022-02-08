@@ -12,6 +12,7 @@ pub mod provenance_graph;
 pub mod rate_budget_ledger;
 pub mod rate_limiter;
 pub mod retention;
+pub mod telemetry_redactor;
 
 pub use audit::{PolicyAuditEntry, PolicyAuditLog, PolicyVerdict};
 pub use compliance::{
@@ -39,6 +40,9 @@ pub use provenance_graph::{
 pub use rate_budget_ledger::{FeedQuotaLedger, SourceQuotaState};
 pub use rate_limiter::FeedRateLimiter;
 pub use retention::{PrivacyComplianceSnapshot, scrub_and_verify_no_pii};
+pub use telemetry_redactor::{
+    SanitizedDiagnosticRecord, redact_diagnostic_message, sanitize_diagnostic_json,
+};
 
 #[cfg(test)]
 mod tests {
@@ -236,5 +240,10 @@ mod tests {
         assert!(ql.try_consume_poll("wsdot-wzdx", 1000).is_ok());
         let disc = build_standard_disclosure_bundle().unwrap();
         assert!(verify_disclosure_attributions(&disc).is_ok());
+
+        let dirty = json!({"email": "user@example.com", "lat": 47.62051, "lon": -122.33012, "note": "ping from 10.0.1.5"});
+        let (clean, count) = sanitize_diagnostic_json(&dirty, 25.0).unwrap();
+        assert!(count >= 2);
+        assert_eq!(clean.get("email").unwrap(), "[REDACTED]");
     }
 }

@@ -1,4 +1,5 @@
 mod commands;
+mod export_cmds;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -176,6 +177,19 @@ enum Commands {
         pack: PathBuf,
         #[arg(long, default_value = "evidence/benchmark.json")]
         out: PathBuf,
+    },
+    /// Exports privacy-quantized GeoJSON, GPX track, landmark OD CSV, and SLA bundle.
+    ExportArtifacts {
+        #[arg(long, default_value = "data/seattle-pack/region_pack.json")]
+        pack: PathBuf,
+        #[arg(long, default_value_t = 0)]
+        origin: u32,
+        #[arg(long, default_value_t = 6)]
+        dest: u32,
+        #[arg(long, default_value_t = 1_768_488_900)]
+        departure_epoch: i64,
+        #[arg(long, default_value = "evidence/export")]
+        out_dir: PathBuf,
     },
 }
 
@@ -480,6 +494,23 @@ async fn run(cli: Cli) -> DfResult<()> {
         } => {
             let pack = load_or_build_pack(&pack_path)?;
             commands::cmd_benchmark(&pack, &config, &out)?;
+        }
+        Commands::ExportArtifacts {
+            pack: pack_path,
+            origin,
+            dest,
+            departure_epoch,
+            out_dir,
+        } => {
+            let pack = load_or_build_pack(&pack_path)?;
+            export_cmds::cmd_export_corridor_artifacts(
+                &pack,
+                origin,
+                dest,
+                departure_epoch,
+                &out_dir,
+                &config,
+            )?;
         }
     }
     Ok(())

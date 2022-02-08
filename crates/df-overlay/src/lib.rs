@@ -9,6 +9,7 @@ pub mod incident_clustering;
 pub mod normalize;
 pub mod open511;
 pub mod revision;
+pub mod severity_scoring;
 pub mod snapshot_diff;
 pub mod tidal_control;
 pub mod weather_hazard;
@@ -27,6 +28,9 @@ pub use incident_clustering::{
 pub use normalize::{normalize_and_snap_overlay, normalize_external_point};
 pub use open511::parse_open511_json;
 pub use revision::OverlayRevision;
+pub use severity_scoring::{
+    DisruptionSeverityTier, ScoredIncidentSeverity, score_overlay_severities,
+};
 pub use snapshot_diff::{
     OverlayChangeKind, OverlayDiffItem, OverlayRevisionDiff, diff_overlay_revisions,
 };
@@ -204,5 +208,8 @@ mod tests {
             .step_window(&graph, 1_768_487_000, 1_768_487_600, 300, &mut audit)
             .unwrap();
         assert_eq!(frames.len(), 3);
+
+        let scored = score_overlay_severities(&graph.edges, &rev_b.active_overlays);
+        assert!(!scored.is_empty());
     }
 }

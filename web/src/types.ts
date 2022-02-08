@@ -729,3 +729,19 @@ export interface DiversionStagingPlan {
   best_recovery: RefugeStagingOption | null;
   options: RefugeStagingOption[];
 }
+
+export interface OfflineTileRoad {
+  edge_id: number;
+  name: string;
+  class: string;
+  is_tolled: boolean;
+  is_bridge: boolean;
+  coords: [number, number][];
+}
+
+export interface OfflineVectorTile {
+  z: number;
+  x: number;
+  y: number;
+  roads: OfflineTileRoad[];
+}

@@ -34,6 +34,7 @@ import { JunctionSweptPathPanel } from "./components/JunctionSweptPathPanel";
 import { ManeuverSheet } from "./components/ManeuverSheet";
 import { MapCanvas } from "./components/MapCanvas";
 import { OdMatrixExplorerPanel } from "./components/OdMatrixExplorerPanel";
+import { OfflineMvtInspector } from "./components/OfflineMvtInspector";
 import { OverlayDiffInspector } from "./components/OverlayDiffInspector";
 import { PolicyAuditAndPrivacyPanel } from "./components/PolicyAuditAndPrivacyPanel";
 import { RecoveryStagingPanel } from "./components/RecoveryStagingPanel";
@@ -559,6 +560,7 @@ export const App: React.FC = () => {
                 overlayRevision={routeRes?.overlay_revision ?? null}
                 offlineMode={offlineMode}
               />
+              <OfflineMvtInspector region={region} />
             </>
           )}
         </aside>

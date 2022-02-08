@@ -22,6 +22,7 @@ import type {
   NetworkJunctionSummary,
   NetworkResilienceMatrix,
   OdTravelTimeRow,
+  OfflineVectorTile,
   OverlayRevisionDiff,
   RegionSummary,
   RegionalScenarioPreset,
@@ -423,6 +424,10 @@ export function fetchRecoveryStaging(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function fetchTile(z: number, x: number, y: number): Promise<OfflineVectorTile> {
+  return requestJson(`/api/v1/tiles/${z}/${x}/${y}`);
 }
 
 export function vehiclePreset(key: "ev" | "wheelchair" | "truck"): VehicleProfile {
