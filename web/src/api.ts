@@ -7,6 +7,7 @@ import type {
   ComparativeAnalysisReport,
   CorridorTelemetryMetrics,
   CtmSimulationSummary,
+  DepartureAdvisorReport,
   DiversionStagingPlan,
   EdgeVarianceContribution,
   ElasticitySweepReport,
@@ -428,6 +429,21 @@ export function fetchRecoveryStaging(payload: {
 
 export function fetchTile(z: number, x: number, y: number): Promise<OfflineVectorTile> {
   return requestJson(`/api/v1/tiles/${z}/${x}/${y}`);
+}
+
+export function adviseDepartureWindow(payload: {
+  origin_node: number;
+  dest_node: number;
+  constraints: TravelConstraints;
+  window_start_epoch: number;
+  window_end_epoch: number;
+  step_sec?: number;
+  sla_max_miss_prob?: number;
+}): Promise<DepartureAdvisorReport> {
+  return requestJson("/api/v1/advise/departure", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function vehiclePreset(key: "ev" | "wheelchair" | "truck"): VehicleProfile {

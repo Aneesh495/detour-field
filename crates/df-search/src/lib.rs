@@ -3,6 +3,7 @@ pub mod alt_landmarks;
 pub mod bidirectional_isochrone;
 pub mod cache;
 pub mod corridor_corridor_hash;
+pub mod departure_window_advisor;
 pub mod detour_recovery_planner;
 pub mod elasticity;
 pub mod ev_charging_detour;
@@ -35,6 +36,9 @@ pub use bidirectional_isochrone::{
 pub use cache::{RevisionRouteCache, RouteCacheKey};
 pub use corridor_corridor_hash::{
     CorridorCrossingSignature, compute_corridor_signature, deduplicate_corridor_families,
+};
+pub use departure_window_advisor::{
+    DepartureAdvisorReport, DepartureWindowCandidate, advise_optimal_departure_window,
 };
 pub use detour_recovery_planner::{
     DiversionStagingPlan, RefugeStagingOption, plan_incident_diversion_staging,
@@ -360,5 +364,17 @@ mod tests {
         let rdv =
             compute_rendezvous_isochrone(&graph, &rev_clear, 0, 1, 1500.0, &constraints).unwrap();
         assert!(rdv.hubs_found >= 1);
+
+        let adv = advise_optimal_departure_window(
+            &graph,
+            &[(dep, rev_clear.clone()), (dep + 600, rev_clear)],
+            0,
+            3,
+            &constraints,
+            0.25,
+            &cfg,
+        )
+        .unwrap();
+        assert!(!adv.candidates.is_empty());
     }
 }

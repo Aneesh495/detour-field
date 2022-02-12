@@ -21,6 +21,7 @@ import { ControlsAndPolicyPanel } from "./components/ControlsAndPolicyPanel";
 import { CorridorLosPanel } from "./components/CorridorLosPanel";
 import { CorridorPresetsModal } from "./components/CorridorPresetsModal";
 import { CorridorShockwavePanel } from "./components/CorridorShockwavePanel";
+import { DepartureAdvisorBadge } from "./components/DepartureAdvisorBadge";
 import { DepartureWhatIfPanel } from "./components/DepartureWhatIfPanel";
 import { ElasticityCurvePanel } from "./components/ElasticityCurvePanel";
 import { ElevationAndEnergyPanel } from "./components/ElevationAndEnergyPanel";
@@ -393,6 +394,11 @@ export const App: React.FC = () => {
                 destNode={destNode}
                 constraints={constraints}
                 triggerKey={routeRes?.overlay_revision.overlay_revision_sha256 ?? "init"}
+              />
+              <DepartureAdvisorBadge
+                originNode={originNode}
+                destNode={destNode}
+                constraints={constraints}
               />
               <ElevationAndEnergyPanel
                 region={region}

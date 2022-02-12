@@ -745,3 +745,27 @@ export interface OfflineVectorTile {
   y: number;
   roads: OfflineTileRoad[];
 }
+
+export interface DepartureWindowCandidate {
+  departure_epoch: number;
+  local_hhmm: string;
+  chosen_route_id: string;
+  chosen_label: string;
+  p50_sec: number;
+  p90_sec: number;
+  toll_cents: number;
+  missed_arrival_prob: number;
+  composite_utility: number;
+  meets_sla: boolean;
+}
+
+export interface DepartureAdvisorReport {
+  nominal_departure_epoch: number;
+  recommended_departure_epoch: number;
+  recommended_hhmm: string;
+  toll_saved_cents: number;
+  p90_time_saved_sec: number;
+  sla_threshold_prob: number;
+  recommendation_reason: string;
+  candidates: DepartureWindowCandidate[];
+}
