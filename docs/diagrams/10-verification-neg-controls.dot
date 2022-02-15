@@ -1,0 +1,15 @@
+digraph VerificationAndNegControls {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  bundle [label="AcceptanceBundle\nG01 (50k Oracle) .. G06 (Seattle Pack)\nbundle_sha256"];
+  verifier [label="Independent Verifier\nRecomputes SHA-256 + Re-runs Decisive Checks\nReconciles Written Tariffs", color="#10b981"];
+  ncs [label="6 Semantic Negative Controls\n1. Mutated G01 Count + Rehashed\n2. Reversed Alternation Route + Rehashed\n3. Closed Bridge Traversed + Rehashed\n4. Stale Toll Tariff + Rehashed\n5. Enforcement Filter Failure + Rehashed\n6. Corrupted Clip Revision Hash", color="#f43f5e"];
+  verdict [label="VerificationReport\nVerified ONLY when Real Bundle Passes\nAND All 6 Mutants Rejected", fillcolor="#064e3b", color="#10b981"];
+
+  bundle -> verifier;
+  ncs -> verifier [label="Mutate & Recompute Hash"];
+  verifier -> verdict;
+}

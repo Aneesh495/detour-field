@@ -1,0 +1,26 @@
+digraph LawfulFeedPolicy {
+  rankdir=TB;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  raw [label="Incoming External Feed / JSON Payload"];
+  enf [label="Enforcement & Tracking Filter\nCheck forbidden keys & narrative tokens\n(speed_trap, police_location, vin_tracker, ...)", shape=diamond, color="#f43f5e"];
+  src [label="FeedPolicyRegistry & License Check\nODbL 1.0, CC0 1.0, Municipal Open Data", shape=diamond, color="#f59e0b"];
+  expiry [label="Freshness & Causal Guard\neval_epoch <= valid_until_epoch?\nknown_at_epoch <= eval_epoch?", shape=diamond];
+  speed [label="OverlaySanityCheck\nspeed_multiplier <= 1.0 (no bogus speedup)?\nsnap_distance_m <= threshold?", shape=diamond];
+
+  rej_enf [label="422 PolicyRejectedEnforcement\nRecorded in Hash-Chained Audit Log", fillcolor="#4c0519", color="#f43f5e"];
+  rej_src [label="422 PolicyUntrustedSource / Expired\nDrops to Degraded Fallback Mode", fillcolor="#451a03", color="#f59e0b"];
+  ok_snap [label="Accepted SnappedOverlay\nIncluded in OverlayRevision", fillcolor="#064e3b", color="#10b981"];
+
+  raw -> enf;
+  enf -> rej_enf [label="Matched"];
+  enf -> src [label="Clean"];
+  src -> rej_src [label="Untrusted"];
+  src -> expiry [label="Authorized"];
+  expiry -> rej_src [label="Expired / Future"];
+  expiry -> speed [label="Causal & Fresh"];
+  speed -> rej_src [label="Fabricated"];
+  speed -> ok_snap [label="Valid"];
+}

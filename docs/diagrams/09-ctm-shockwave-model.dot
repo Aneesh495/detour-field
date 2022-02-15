@@ -1,0 +1,15 @@
+digraph CtmShockwaveModel {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  c0 [label="Cell 0: Montlake Approach\nS_0 = min(occ, Q_max)"];
+  c1 [label="Cell 1: SR 520 Bridge Span\nActive Closure Capacity Cap (45%)\nR_1 = min(Q_cap, w/v * (N_jam - occ))", color="#f43f5e"];
+  c2 [label="Cell 2: Bellevue Merge\nDownstream Outflow"];
+  metric [label="Outputs\nPeak Queue (veh), Back-Propagation Spillback,\nTraversal Time t0 -> Peak (s)", color="#10b981"];
+
+  c0 -> c1 [label="Inflow min(S_0, R_1)"];
+  c1 -> c2 [label="Discharge min(S_1, R_2)"];
+  c2 -> metric;
+}

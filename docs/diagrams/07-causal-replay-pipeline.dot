@@ -1,0 +1,20 @@
+digraph CausalReplayPipeline {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  stream [label="Known-At Feed Stream\n(events known_at_epoch <= t)"];
+  rev [label="Compile Causal OverlayRevision(t)"];
+  legal [label="Is Active Route Still Legal?", shape=diamond, color="#f43f5e"];
+  mandatory [label="Mandatory Legal Reroute\n(Immediate Switch)", fillcolor="#4c0519", color="#f43f5e"];
+  hyst [label="HysteresisController\nGain >= 120s & Cooldown >= 180s?", shape=diamond, color="#f59e0b"];
+  hold [label="Hold Active Corridor\nPrevent Route Churn", fillcolor="#064e3b", color="#10b981"];
+  switch [label="Execute Detour Switch", color="#38bdf8"];
+
+  stream -> rev -> legal;
+  legal -> mandatory [label="Blocked / Closed"];
+  legal -> hyst [label="Still Legal"];
+  hyst -> switch [label="Exceeds Hysteresis"];
+  hyst -> hold [label="Below Margin"];
+}

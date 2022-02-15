@@ -1,0 +1,13 @@
+digraph PrivacyRingBuffer {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  raw [label="Raw GPS Fix\n(exact lat, lon, timestamp)\nImmediately Dropped", color="#f43f5e"];
+  quant [label="Minimization Quantizer\nSnap Pos to >= 25m Grid\nRound Time to 10s Bucket"];
+  ring [label="GpsPrivacyRingBuffer\nVolatile Bounded VecDeque (cap <= 32)\nEvicts Oldest Entry on Push", color="#10b981"];
+  purge [label="One-Click Purge Endpoint\nPOST /api/v1/privacy/purge\nClears Buffer + Local Timeline", color="#f59e0b"];
+
+  raw -> quant -> ring -> purge;
+}

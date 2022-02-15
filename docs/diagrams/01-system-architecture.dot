@@ -1,0 +1,38 @@
+digraph SystemArchitecture {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3", nodesep="0.4", ranksep="0.5"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  core [label="df-core\nGeo, Time/DST, Vehicle,\nR-Tree, Units, Sketch"];
+  policy [label="df-policy\nLawful Feeds, Enforcement Reject,\nPrivacy Ring, Audit Chain"];
+  osm [label="df-osm\nOSM Parser, Turn Restrictions,\nTariffs, Ferries, Elevations"];
+  overlay [label="df-overlay\nWZDx, Open511, Weather,\nCorridor Match, Diffs"];
+  uncertainty [label="df-uncertainty\nSpatial Cholesky, Ensemble,\nGPD Tail, Conformal, Brier"];
+  search [label="df-search\nEdge-Expanded Search, Oracle,\nHysteresis, ALT, Yen-K"];
+  sim [label="df-sim\nRegionPack, CTM Wave,\nCausal Replay, Tiles"];
+  verify [label="df-verify\nGates G01..G06, Verifier,\n6 Neg Controls, CV"];
+  server [label="df-server\nAxum REST API & Static UI"];
+  cli [label="df-cli\ndetour CLI"];
+  web [label="web/\nReact Canvas Map & Panels", color="#10b981"];
+
+  core -> policy;
+  core -> osm;
+  policy -> osm;
+  core -> overlay;
+  policy -> overlay;
+  osm -> overlay;
+  core -> uncertainty;
+  osm -> uncertainty;
+  overlay -> uncertainty;
+  core -> search;
+  osm -> search;
+  overlay -> search;
+  uncertainty -> search;
+  search -> sim;
+  sim -> verify;
+  sim -> server;
+  web -> server [label="HTTP JSON / MVT Tiles"];
+  verify -> cli;
+  server -> cli;
+}

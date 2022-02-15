@@ -1,0 +1,17 @@
+digraph WebUiWorkbench {
+  rankdir=TB;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  canvas [label="MapCanvas + Topbar Status\nRegion Polylines, Closed Bridges, Isochrones,\nOff-Route Probe, Replay Cursor", color="#10b981"];
+  left [label="Left Dock\nVehicle Preset (EV / Wheelchair / Truck),\nTime Budget, Weights, Feed Injector, Causal Replay"];
+  bottom [label="Bottom Deck\nWhat-If Departure Slider (05:30 - 09:30 PST)\n& Boundary Alternation Demo"];
+  right [label="Right Workbench Tabs\nRoutes | Waypoints | Baselines | Tariffs | Isochrone | Audit"];
+  api [label="Axum Server (/api/v1/*)\n/route, /whatif, /replay, /resilience/matrix,\n/diagnostics/brier, /sim/ctm, /advise/departure"];
+
+  left -> canvas;
+  bottom -> canvas;
+  right -> canvas;
+  canvas -> api;
+}

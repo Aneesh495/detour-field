@@ -1,0 +1,15 @@
+digraph OfflineTileDegraded {
+  rankdir=TB;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  nominal [label="DegradedMode::Nominal\nLive Authorized Overlays + Full Vector Map", fillcolor="#064e3b", color="#10b981"];
+  expired [label="DegradedMode::ExpiredOverlaysFallback\nAll External Feeds Expired/Tripped -> Base Schedules + Static Tolls", color="#f59e0b"];
+  offline [label="DegradedMode::OfflineTilesOnly\nNetwork Unavailable -> Cached RegionPack + Z12 Vector Tile Pyramid", color="#f59e0b"];
+  cues [label="NavCueBundle Fallback\nCompact Turn Instruction Cards + Corridor Summary"];
+
+  nominal -> expired [label="Feeds > max_allowed_age_sec"];
+  expired -> offline [label="Client / Radio Offline"];
+  offline -> cues [label="Render Canvas + Cue Sheet"];
+}

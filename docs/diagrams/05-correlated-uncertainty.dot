@@ -1,0 +1,16 @@
+digraph CorrelatedUncertainty {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  edges [label="RoadEdge Midpoints\n& Lengths"];
+  kernel [label="Exponential Spatial Kernel\nCov(i,j) = exp(-d_ij / L)\n+ Ledoit-Wolf Shrinkage"];
+  chol [label="Cholesky Factor L\nL * L^T = Cov"];
+  draws [label="Deterministic ChaCha8 Draws\nStudent-t Copula + Shifted LogNormal"];
+  route_sum [label="Scenario Route Sums\nSum_e duration(e, s) + wait"];
+  dist [label="ArrivalDistribution\nP10, P50, P90, CVaR_90,\nmissed_arrival_prob", color="#10b981"];
+  conformal [label="Conformal CQR Margin + Brier\nGuaranteed Finite Coverage", color="#f59e0b"];
+
+  edges -> kernel -> chol -> draws -> route_sum -> dist -> conformal;
+}

@@ -1,0 +1,33 @@
+digraph BoundaryAlternation {
+  rankdir=TB;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=10, fontcolor="#94a3b8"];
+
+  subgraph cluster_before {
+    label="06:55 PST (Pre-Boundary)";
+    color="#10b981";
+    fontcolor="#6ee7b7";
+    b_cond [label="SR 520 Shoulder Toll: $2.45\nWZDx Work Zone: Not Yet Active"];
+    b_pick [label="Primary Chosen: SR 520 Bridge\nFaster Crossing, Lower Composite Utility", fillcolor="#064e3b", color="#10b981"];
+    b_cond -> b_pick;
+  }
+
+  subgraph cluster_after {
+    label="07:05 PST (Post-Boundary)";
+    color="#f59e0b";
+    fontcolor="#fcd34d";
+    a_cond [label="SR 520 Peak Toll: $4.50\nWSDOT WZDx Right-Lane Closure Active"];
+    a_pick [label="Primary Chosen: I-90 Floating Bridge\nTolls Avoided, Lower Tail Risk (P90)", fillcolor="#451a03", color="#f59e0b"];
+    a_cond -> a_pick;
+  }
+
+  subgraph cluster_closed {
+    label="All Lake Washington Crossings Closed";
+    color="#f43f5e";
+    fontcolor="#fda4af";
+    c_cond [label="SR 520 FullClosure + I-90 FullClosure"];
+    c_pick [label="NoLegalRoute Returned (HTTP 404 / Typed Error)\nZero Illegal Bridge Traversals", fillcolor="#4c0519", color="#f43f5e"];
+    c_cond -> c_pick;
+  }
+}

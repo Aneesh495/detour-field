@@ -1,0 +1,19 @@
+digraph EdgeExpandedSearch {
+  rankdir=LR;
+  graph [bgcolor="#0c1118", fontname="Helvetica", pad="0.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#182331", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica", fontsize=11];
+  edge [color="#8ea3bc", fontname="Helvetica", fontsize=9, fontcolor="#94a3b8"];
+
+  state_e1 [label="Edge State (e1)\narr_epoch, ScenarioVector,\ntoll_cents, wait_sec, energy_wh"];
+  turn_check [label="TurnArc Legal Check\nConditional TimeWindow?\nHOV / Transit Exception?", shape=diamond, color="#f59e0b"];
+  edge_check [label="Next Edge (e2) Policy\nSigned Access, Clearance,\nFullClosure Active?", shape=diamond, color="#f43f5e"];
+  wait_eval [label="Non-FIFO Wait Policy\nWaitAtSafeNode? Tidal Window?\nFerry Sailing Schedule?"];
+  tariff [label="Time-Dependent Toll / Ferry Fare\nGood To Go! Pass vs Mail\nPeak Boundary & Holiday Rule"];
+  dom [label="Pareto Dominance Pruning\nP50, P90, Toll, Energy,\nMax-Wait & Label Caps", color="#10b981"];
+
+  state_e1 -> turn_check;
+  turn_check -> edge_check [label="Legal Turn"];
+  edge_check -> wait_eval [label="Traversable"];
+  wait_eval -> tariff [label="Effective Depart Epoch"];
+  tariff -> dom [label="New Label"];
+}
