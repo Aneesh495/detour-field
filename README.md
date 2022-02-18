@@ -1,49 +1,84 @@
 # Detour Field
 
-Detour Field is a lawful navigation engine, arrival-risk analyzer, and interactive map workspace for driving under time-dependent road restrictions, variable bridge tolls, and correlated work-zone disruptions.
+Lawful, uncertainty-aware navigation and dynamic detour workbench built in Rust with an interactive React canvas UI.
 
-Rather than optimizing a single static travel-time average, Detour Field separates the spatial road clip, compiled edge-expanded topology, and expiring event-time overlays. Routes are evaluated over correlated travel-time scenarios with explicit toll caps, vehicle and accessibility constraints, non-FIFO waiting policies, and driving-stability hysteresis.
+![System Architecture](docs/diagrams/01-system-architecture.svg)
+
+## Overview
+
+Detour Field models real-world road navigation where network legality, toll tariffs, work-zone closures, and correlated congestion uncertainty evolve across departure times:
+
+- **Strict Revision Separation**: Compiles immutable spatial clips (`SpatialClip`) and edge-expanded road graphs (`RoadGraph`) separately from expiring event-time feeds (`OverlayRevision`), keying cached routes strictly by `(graph_sha256, overlay_sha256)`.
+- **Time-Dependent Multi-Objective Edge Search**: Handles OSM conditional turn restrictions with HOV/transit exceptions, conditional reversible lanes (`I-5 Express`), written time-of-day bridge tolls (`SR 520` and `SR 99`), Puget Sound ferry sailings, bounded non-FIFO staging waits, wheelchair grade limits, and heavy-truck physical clearances.
+- **Correlated Travel-Time Distributions**: Evaluates spatially correlated congestion shocks (`ScenarioEnsemble` via Cholesky factorization + Student-t/LogNormal draws) to score routes by `P10`/`P50`/`P90`/`CVaR_90`, missed-arrival deadline risk, official tolls, and propulsion energy.
+- **Causal Evaluation and Anti-Churn Guidance**: Enforces `known_at <= eval_epoch` visibility during historical trip replays, applies driving hysteresis (`min_gain >= 120s`, `cooldown >= 180s`) unless blocked by a closure, and supports one-click GPS privacy buffer quantization + purge.
+- **Lawful Feed Boundary**: Strictly rejects private enforcement locations, speed traps, and personal tracking metadata (`ErrorCode::PolicyRejectedEnforcement`, HTTP `422`), verified independently alongside 6 semantic negative controls.
+
+### Portfolio Distinction
+
+Detour Field is a terrestrial road-network navigation and probabilistic traffic detour engine, distinct from sibling domain projects in this portfolio:
+- Unlike `polaris` (polar/marine ice routing), `rhumb` (maritime great-circle / weather routing), and `dray` (supply-chain freight/port orchestration), Detour Field focuses specifically on OSM edge-expanded turn graphs, written corridor tolls, WZDx roadworks feeds, driving anti-churn hysteresis, and road safety/privacy governance.
 
 ## Quick Start
 
+### Prerequisites
+- Rust toolchain (`1.85+` / stable Cargo)
+- Node.js `20+` and `npm`
+- Graphviz `dot` (for regenerating `.dot` diagrams)
+
+### 1. Build Backend CLI and Web Workbench
+
 ```bash
-# Build the Rust workspace
 cargo build --workspace --release
-
-# Bootstrap the licensed Seattle regional pack (OSM ODbL + WSDOT WZDx CC0)
-make bootstrap
-
-# Run the live two-route alternation demo and verification
-make demo
-make verify
-
-# Launch the interactive map UI and API server
-make serve
+cd web && npm ci && npm run build && cd ..
 ```
 
-## Core Subsystems
+### 2. Bootstrap Regional Seattle Pack & Run Boundary Alternation Demo
 
-- `crates/df-core`: Versioned configuration, coordinate normalization, vehicle and wheelchair constraints, and time-window primitives.
-- `crates/df-policy`: Lawful feed validation, source metadata checks, anti-enforcement attribute rejection, and local-only GPS privacy ring buffer.
-- `crates/df-osm`: OpenStreetMap topology, turn restriction relations, reversible lanes, school windows, ferry timetables, and toll schedule compiler.
-- `crates/df-overlay`: US DOT WZDx v4.2 and official closure ingestion, coordinate snapping, duplicate resolution, and TTL expiration.
-- `crates/df-uncertainty`: Spatially correlated travel-time scenario ensembles, arrival quantiles, and missed-deadline risk estimation.
-- `crates/df-search`: Time-dependent edge-expanded multi-label search, exhaustive brute-force oracle, revision-keyed cache, and detour explanations.
-- `crates/df-sim`: Causal `known_at` trip replay, adversarial disruption scenarios, offline tile pyramid encoder, and turn-by-turn nav cue fallback.
-- `crates/df-verify`: Acceptance gates (`G01` through `G06`), independent digest recomputation, and semantic negative controls.
-- `crates/df-server`: HTTP API and static web asset host.
-- `crates/df-cli`: Unified `detour` CLI entrypoint.
-- `web/`: TypeScript, React, and HTML5 Canvas map interface with what-if departure slider, toll breakdown, and offline fallback.
+```bash
+# Materialize the licensed Seattle region pack (OSM ODbL + WSDOT WZDx CC0)
+./target/release/detour bootstrap --out-dir data/seattle-pack
 
-## Documentation
+# Run SR 520 vs I-90 07:00 PST peak toll + WZDx work-zone alternation demo
+./target/release/detour demo --run-id first-demo --out-dir evidence/first-demo
+```
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Data Contracts](docs/DATA.md) and [Data Dictionary](docs/DATA_DICTIONARY.md)
-- [Operations](docs/OPERATIONS.md) and [Runbook](docs/RUNBOOK.md)
-- [Limitations](docs/LIMITATIONS.md)
-- [Architecture Decision Records](docs/adr/)
-- [Walkthroughs](docs/walkthroughs/)
+### 3. Run Acceptance Campaign, Independent Verification, and Negative Controls
 
-## License and Attribution
+```bash
+# Executes Gates G01 (>= 50k exhaustive oracle checks), G02 (>= 5k causal replays), and G03..G06
+./target/release/detour acceptance --out-dir evidence/acceptance
 
-Code is licensed under the [MIT License](LICENSE). Map and incident fixtures use attributed OpenStreetMap data (ODbL 1.0) and US DOT / WSDOT WZDx public feeds (CC0 1.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+# Independent recomputation & tariff verification (must reject all 6 mutated negative controls)
+./target/release/detour verify --bundle evidence/acceptance --out evidence/acceptance/verification_report.json
+./target/release/detour neg-controls --bundle evidence/acceptance --out evidence/acceptance/negative_controls.json
+```
+
+### 4. Launch the Interactive Map & Route Workbench
+
+```bash
+./target/release/detour serve --pack data/seattle-pack/region_pack.json --web-dist web/dist --port 8790
+```
+
+Open `http://127.0.0.1:8790` in your browser to inspect:
+- Two-route **SR 520 vs I-90 Boundary Alternation** across the 05:30 - 09:30 PST departure slider
+- Multi-factor detour attribution waterfalls, P10/P90/CVaR quantiles, and Brier/ROC curves
+- N-1 corridor bridge outage stress matrix, CTM shockwave waves, junction swept-path audit, offline Z12 vector tiles, and GPS privacy purge controls
+
+## Documentation Index
+
+- [Architecture Overview](docs/ARCHITECTURE.md)
+- [Data Sources & Licensing](docs/DATA.md) & [Data Dictionary](docs/DATA_DICTIONARY.md)
+- [Operations Guide](docs/OPERATIONS.md) & [Incident Runbook](docs/RUNBOOK.md)
+- [Performance & Resource Budgets](docs/PERFORMANCE.md) & [Known Limitations](docs/LIMITATIONS.md)
+- [Architecture Decision Records (12 ADRs)](docs/adr/ADR-001-edge-expanded-search.md)
+- [Source-Linked Walkthroughs](docs/walkthroughs/01-boundary-alternation.md):
+  - [01: SR 520 vs I-90 Boundary Alternation](docs/walkthroughs/01-boundary-alternation.md)
+  - [02: Edge-Expanded Search & Brute-Force Oracle Parity](docs/walkthroughs/02-edge-expanded-oracle.md)
+  - [03: Lawful Feed Policy, Causal Replay & Privacy Controls](docs/walkthroughs/03-policy-and-privacy.md)
+  - [04: Independent Verifier, Negative Controls & Web Workbench](docs/walkthroughs/04-verification-and-workbench.md)
+- [Third-Party Data Notices](THIRD_PARTY_NOTICES.md)
+
+## License
+
+Code is released under the [MIT License](LICENSE). Bundled OSM road topology is licensed under ODbL 1.0 and WSDOT WZDx feeds under CC0 1.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
