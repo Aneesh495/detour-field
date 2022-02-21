@@ -14,10 +14,10 @@ pub fn sha256_bytes(bytes: &[u8]) -> String {
     hex::encode(hasher.finalize())
 }
 
-/// Computes canonical JSON SHA-256 digest of a serializable value.
+/// Computes canonical key-sorted JSON SHA-256 digest of a serializable value
+/// so digests remain invariant across processes and hash-map seeds.
 pub fn canonical_sha256<T: Serialize>(value: &T) -> DfResult<String> {
-    let json = serde_json::to_vec(value)?;
-    Ok(sha256_bytes(&json))
+    crate::canonical_json::canonical_sorted_sha256(value)
 }
 
 /// Computes SHA-256 of an existing file on disk.
