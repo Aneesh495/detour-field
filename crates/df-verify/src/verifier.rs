@@ -64,7 +64,10 @@ pub fn verify_acceptance_bundle(
     record(
         "clip_and_graph_lineage",
         bundle.clip_sha256 == clip_digest && bundle.graph_revision_sha256 == graph_digest,
-        "Verified SpatialClip and RoadGraphRevision digests match regional pack.".to_string(),
+        format!(
+            "clip=({} vs {}), graph=({} vs {})",
+            clip_digest, bundle.clip_sha256, graph_digest, bundle.graph_revision_sha256
+        ),
     );
 
     // 3. Gate G01 counter & optimality gap checks.

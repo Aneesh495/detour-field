@@ -170,4 +170,19 @@ mod tests {
         let perf = evaluate_performance_budgets(&pack, &cfg, 500.0).unwrap();
         assert!(perf.passed);
     }
+
+    #[test]
+    fn json_roundtrip_preserves_pack_and_bundle_digests() {
+        let pack = df_sim::build_seattle_region_pack(None, None, 1_768_488_900).unwrap();
+        let json = serde_json::to_vec_pretty(&pack).unwrap();
+        let pack2: df_sim::RegionPack = serde_json::from_slice(&json).unwrap();
+        assert_eq!(
+            pack.clip.compute_digest().unwrap(),
+            pack2.clip.compute_digest().unwrap()
+        );
+        assert_eq!(
+            pack.graph.compute_revision_sha256().unwrap(),
+            pack2.graph.compute_revision_sha256().unwrap()
+        );
+    }
 }
