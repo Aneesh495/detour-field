@@ -130,11 +130,10 @@ fn parse_day_token_list(spec: &str) -> Option<DayMask> {
                 }
                 cur = (cur + 1) % 7;
             }
-        } else if let Some(idx) = weekday_token_to_idx(trimmed) {
+        } else {
+            let idx = weekday_token_to_idx(trimmed)?;
             mask.mon_to_sun[idx] = true;
             any = true;
-        } else {
-            return None;
         }
     }
     if any { Some(mask) } else { None }

@@ -46,6 +46,7 @@ jobs:
       - name: Stage release archive and verified acceptance evidence
         run: |
           mkdir -p upload_assets dist_pkg/release/bin dist_pkg/release/web dist_pkg/release/data
+          ./target/release/detour bootstrap --out-dir data/seattle-pack
           ./target/release/detour release --tag "${GITHUB_REF_NAME}" --out-dir dist_pkg/release --source-revision "${GITHUB_SHA}"
           cp target/release/detour dist_pkg/release/bin/
           cp -r web/dist dist_pkg/release/web/dist

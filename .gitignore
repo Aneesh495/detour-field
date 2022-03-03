@@ -9,3 +9,4 @@
 .DS_Store
 .env
 /data/local_cache/
+/data/seattle-pack/region_pack.json
