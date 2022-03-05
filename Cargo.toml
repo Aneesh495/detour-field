@@ -17,8 +17,6 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/Aneesh495/detour-field"
-authors = ["Aneesh Krishna Parthasarathy <aneeshkrishnaparthasarathy@gmail.com>"]
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }

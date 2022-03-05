@@ -64,13 +64,12 @@ impl TurnRestrictionRule {
         let mut active_window = None;
         let raw_rest = if let Some(r) = rel.tags.get("restriction") {
             r.as_str()
-        } else if let Some(cond) = rel.tags.get("restriction:conditional") {
+        } else {
+            let cond = rel.tags.get("restriction:conditional")?;
             let (lhs, rhs) = cond.split_once('@')?;
             let clean = rhs.trim().trim_start_matches('(').trim_end_matches(')');
             active_window = parse_time_window(clean);
             lhs.trim()
-        } else {
-            return None;
         };
 
         let kind = TurnRestrictionKind::from_osm_str(raw_rest)?;
