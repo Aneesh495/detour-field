@@ -182,7 +182,7 @@ mod tests {
                 &graph,
                 &[],
                 &[],
-                &[wx_raw.clone()],
+                std::slice::from_ref(&wx_raw),
                 1_768_487_400,
                 &mut audit,
             )
