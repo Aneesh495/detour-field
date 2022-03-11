@@ -47,7 +47,7 @@ pub fn rank_routes_minimax_regret(
     let mut matrix = vec![vec![0.0_f64; s_count]; r_count];
 
     for (r_idx, alt) in alternatives.iter().enumerate() {
-        for s in 0..s_count {
+        for (s, cell) in matrix[r_idx].iter_mut().enumerate() {
             let mut dur = alt.total_wait_sec as f64;
             for &eid in &alt.edge_ids {
                 if let Some(edge) = graph.edges.get(eid as usize) {
@@ -56,14 +56,14 @@ pub fn rank_routes_minimax_regret(
             }
             // Add linearized toll equivalent so toll avoidance tradeoffs reflect utility weights.
             dur += constraints.toll_weight * (alt.total_toll_cents as f64) * 0.4;
-            matrix[r_idx][s] = dur;
+            *cell = dur;
         }
     }
 
     let mut per_scenario_best = vec![f64::INFINITY; s_count];
-    for s in 0..s_count {
+    for (s, best) in per_scenario_best.iter_mut().enumerate() {
         for row in &matrix {
-            per_scenario_best[s] = per_scenario_best[s].min(row[s]);
+            *best = best.min(row[s]);
         }
     }
 
