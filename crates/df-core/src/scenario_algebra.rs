@@ -45,6 +45,14 @@ pub fn normalize_weighted_atoms(mut atoms: Vec<WeightedOutcome>) -> DfResult<Vec
         for a in &mut atoms {
             a.probability = eq;
         }
+    } else if sum.is_infinite() {
+        // Finite nonnegative weights can overflow when added. Scale by the
+        // largest weight before summing to preserve the relative mass.
+        let scale = atoms.iter().map(|a| a.probability).fold(0.0, f64::max);
+        let scaled_sum: f64 = atoms.iter().map(|a| a.probability / scale).sum();
+        for a in &mut atoms {
+            a.probability = (a.probability / scale) / scaled_sum;
+        }
     } else {
         for a in &mut atoms {
             a.probability /= sum;
