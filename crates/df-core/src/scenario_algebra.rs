@@ -269,3 +269,45 @@ pub fn convolve_independent_legs(
         .collect();
     normalize_weighted_atoms(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_large_finite_scenario_weights_without_mass_loss() {
+        let atoms = [
+            WeightedOutcome {
+                value: 10.0,
+                probability: f64::MAX,
+            },
+            WeightedOutcome {
+                value: 30.0,
+                probability: f64::MAX / 2.0,
+            },
+        ];
+        let normalized = normalize_weighted_atoms(atoms.to_vec()).unwrap();
+        assert!((normalized[0].probability - 2.0 / 3.0).abs() < 1e-15);
+        assert!((normalized[1].probability - 1.0 / 3.0).abs() < 1e-15);
+        let summary = summarize_weighted_distribution(&atoms).unwrap();
+        assert!((summary.mean - 50.0 / 3.0).abs() < 1e-12);
+        assert_eq!(summary.p50, 10.0);
+        assert_eq!(summary.p90, 30.0);
+        assert_eq!(summary.cvar_90, 30.0);
+
+        let control = [
+            WeightedOutcome {
+                value: 10.0,
+                probability: 2.0,
+            },
+            WeightedOutcome {
+                value: 30.0,
+                probability: 1.0,
+            },
+        ];
+        assert_eq!(
+            normalized,
+            normalize_weighted_atoms(control.to_vec()).unwrap()
+        );
+    }
+}
