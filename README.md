@@ -16,8 +16,10 @@ Detour Field models real-world road navigation where network legality, toll tari
 
 ### Portfolio Distinction
 
-Detour Field is a terrestrial road-network navigation and probabilistic traffic detour engine, distinct from sibling domain projects in this portfolio:
-- Unlike `polaris` (polar/marine ice routing), `rhumb` (maritime great-circle / weather routing), and `dray` (supply-chain freight/port orchestration), Detour Field focuses specifically on OSM edge-expanded turn graphs, written corridor tolls, WZDx roadworks feeds, driving anti-churn hysteresis, and road safety/privacy governance.
+These projects share road-network foundations but address different workflows:
+- [Rhumb](https://github.com/Aneesh495/rhumb) combines hierarchical road routing, noisy GPS map-matching, spatial indexing, and vector-tile encoding.
+- [Polaris](https://github.com/Aneesh495/polaris) combines road routing with public-transit timetables, traffic equilibrium, and constrained fleet logistics.
+- Detour Field focuses on time-dependent route legality and uncertainty: edge-expanded conditional turns, published toll tariffs, work-zone overlays, causal historical replay, and risk-aware detour decisions.
 
 ## Quick Start
 
